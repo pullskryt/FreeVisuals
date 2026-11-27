@@ -17,21 +17,17 @@
 - **Опенсорс**: исходники открыты (см. *Лицензия* ниже); сторонние зависимости и их лицензии включены.
 - Встроенная **PNG-иконка** FreeVisuals (`assets/freevisuals/icon.png`, 256×256); тот же файл подходит и как иконка Discord-приложения.
 
-> **Скриншоты.** В репозитории не было готовых игровых скриншотов, поэтому в `docs/screenshots/` добавлен сгенерированный превью-рендер косметики (см. ниже), а сверху — иконка мода. Если есть свои скриншоты — положи PNG/JPG в `docs/screenshots/`, и я подставлю их здесь. *(Я не вижу изображения в этом окружении, поэтому визуально не проверял; картинка создана самим рендерером мода.)*
+> **Скриншоты.** В `docs/screenshots/` лежит игровой скриншот, а сверху — иконка мода. Дополнительные картинки — PNG/JPG в `docs/screenshots/`.
 
 ## Скриншоты
 
 <p align="center">
-  <img src="docs/screenshots/cosmetics.png" width="560" alt="Превью косметики FreeVisuals: крылья, мантии, украшения и China Hat, сгенерировано задачей cosmeticsPreview">
+  <img src="docs/screenshots/screenshot.png" width="640" alt="FreeVisuals в Minecraft 1.21.11">
 </p>
 
-Превью косметики — **Sculpted Wings**, **Flowing Mantle**, **Head Atelier**, **China Hat** — генерируется без запуска Minecraft:
+Скриншот из игры (Minecraft 1.21.11 + FreeVisuals) — `docs/screenshots/screenshot.png`. Дополнительные картинки — PNG/JPG в `docs/screenshots/`.
 
-```powershell
-.\gradlew.bat cosmeticsPreview
-```
-
-Задача рендерит настоящие косметические модели в скрытом OpenGL-контексте и сохраняет PNG (`COSMETICS_PREVIEW_OK`). Файл выше получен именно этой задачей и добавлен в `docs/screenshots/cosmetics.png`.
+Отдельно превью косметики без запуска Minecraft: `.\gradlew.bat cosmeticsPreview` → PNG (`COSMETICS_PREVIEW_OK`); **Sculpted Wings**, **Flowing Mantle**, **Head Atelier**, **China Hat** рендерятся в скрытом OpenGL-контексте.
 
 ---
 
