@@ -274,3 +274,9 @@ tasks.register('onlineCosmeticsSmoke', JavaExec) {
  mainClass = 'dev.freevisuals.client.render.OnlineCosmeticsSmoke'
  args file('../../work').absolutePath, file('../FreeVisuals-Cosmetics').absolutePath
 }
+
+tasks.register('hudVertexSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.HudVertexSmoke'
+}

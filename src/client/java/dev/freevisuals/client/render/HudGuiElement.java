@@ -8,7 +8,7 @@ import net.minecraft.client.gui.render.state.GuiElementRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
 import java.util.*;
 
-/** Clips real textured GUI quads into moving triangular shards, retaining UVs and alpha. */
+/** Clips real GUI quads into shards, retaining every attribute required by their original pipeline. */
 public final class HudGuiElement implements GuiElementRenderState {
     private final GuiElementRenderState source;private final ScreenRectangle box;
     private final float alpha,t;private final boolean closing;
@@ -41,22 +41,37 @@ public final class HudGuiElement implements GuiElementRenderState {
     private void emitShard(VertexConsumer out,List<V> polygon,float cx,float cy,float dx,float dy,float angle,boolean premult){for(int i=1;i+1<polygon.size();i++){vertex(out,polygon.getFirst(),cx,cy,dx,dy,angle,premult);vertex(out,polygon.get(i),cx,cy,dx,dy,angle,premult);vertex(out,polygon.get(i+1),cx,cy,dx,dy,angle,premult);vertex(out,polygon.get(i+1),cx,cy,dx,dy,angle,premult);}}
     private void vertex(VertexConsumer out,V v,float cx,float cy,float dx,float dy,float angle,boolean premult){
         float x=v.x,y=v.y;if(closing){float a=x-cx,b=y-cy,c=(float)Math.cos(angle),s=(float)Math.sin(angle);x=cx+a*c-b*s+dx;y=cy+a*s+b*c+dy;}else{float scale=.96f+.04f*alpha;x=cx+(x-cx)*scale;y=cy+(y-cy)*scale+(1-alpha)*8;}
-        float rgb=premult?alpha:1;out.addVertex(x,y,v.z).setUv(v.u,v.v).setColor(Math.round(v.r*rgb),Math.round(v.g*rgb),Math.round(v.b*rgb),Math.round(v.a*alpha));
+        // Text uses UV2 even in the GUI. Omitting it crashes BufferBuilder on the next vertex.
+        // Setters for attributes absent from a pipeline's format are native no-ops.
+        float rgb=premult?alpha:1;out.addVertex(x,y,v.z).setUv(v.u,v.v)
+            .setColor(Math.round(v.r*rgb),Math.round(v.g*rgb),Math.round(v.b*rgb),Math.round(v.a*alpha))
+            .setUv1(v.overlayU,v.overlayV).setUv2(v.lightU,v.lightV)
+            .setNormal(v.nx,v.ny,v.nz).setLineWidth(v.width);
     }
-    private record V(float x,float y,float z,float u,float v,float r,float g,float b,float a){
-        V mix(V q,float t){return new V(x+(q.x-x)*t,y+(q.y-y)*t,z+(q.z-z)*t,u+(q.u-u)*t,v+(q.v-v)*t,r+(q.r-r)*t,g+(q.g-g)*t,b+(q.b-b)*t,a+(q.a-a)*t);}
+    private record V(float x,float y,float z,float u,float v,float r,float g,float b,float a,
+                     int overlayU,int overlayV,int lightU,int lightV,float nx,float ny,float nz,float width){
+        V mix(V q,float t){return new V(x+(q.x-x)*t,y+(q.y-y)*t,z+(q.z-z)*t,u+(q.u-u)*t,v+(q.v-v)*t,
+            r+(q.r-r)*t,g+(q.g-g)*t,b+(q.b-b)*t,a+(q.a-a)*t,
+            Math.round(overlayU+(q.overlayU-overlayU)*t),Math.round(overlayV+(q.overlayV-overlayV)*t),
+            Math.round(lightU+(q.lightU-lightU)*t),Math.round(lightV+(q.lightV-lightV)*t),
+            nx+(q.nx-nx)*t,ny+(q.ny-ny)*t,nz+(q.nz-nz)*t,width+(q.width-width)*t);}
     }
     private static List<V> clip(List<V> input,float ax,float ay,float bx,float by,float sign){
         if(input.isEmpty())return input;List<V> out=new ArrayList<>();V previous=input.getLast();float pd=((bx-ax)*(previous.y-ay)-(by-ay)*(previous.x-ax))*sign;
         for(V v:input){float d=((bx-ax)*(v.y-ay)-(by-ay)*(v.x-ax))*sign;if((d>=0)!=(pd>=0))out.add(previous.mix(v,pd/(pd-d)));if(d>=0)out.add(v);previous=v;pd=d;}return out;
     }
     private static final class Collector implements VertexConsumer {
-        final List<List<V>> quads=new ArrayList<>();private final List<V> quad=new ArrayList<>(4);private float x,y,z,u,v;private int r=255,g=255,b=255,a=255;private boolean pending;
-        void finish(){if(pending){quad.add(new V(x,y,z,u,v,r,g,b,a));pending=false;if(quad.size()==4){quads.add(List.copyOf(quad));quad.clear();}}}
-        public VertexConsumer addVertex(float x,float y,float z){finish();this.x=x;this.y=y;this.z=z;u=v=0;r=g=b=a=255;pending=true;return this;}
+        final List<List<V>> quads=new ArrayList<>();private final List<V> quad=new ArrayList<>(4);
+        private float x,y,z,u,v,nx,ny,nz=1,width=1;
+        private int r=255,g=255,b=255,a=255,overlayU,overlayV,lightU,lightV;private boolean pending;
+        void finish(){if(pending){quad.add(new V(x,y,z,u,v,r,g,b,a,overlayU,overlayV,lightU,lightV,nx,ny,nz,width));pending=false;if(quad.size()==4){quads.add(List.copyOf(quad));quad.clear();}}}
+        public VertexConsumer addVertex(float x,float y,float z){finish();this.x=x;this.y=y;this.z=z;u=v=nx=ny=0;nz=width=1;overlayU=overlayV=lightU=lightV=0;r=g=b=a=255;pending=true;return this;}
         public VertexConsumer setColor(int r,int g,int b,int a){this.r=r;this.g=g;this.b=b;this.a=a;return this;}
         public VertexConsumer setColor(int c){return setColor((c>>16)&255,(c>>8)&255,c&255,c>>>24);}
         public VertexConsumer setUv(float u,float v){this.u=u;this.v=v;return this;}
-        public VertexConsumer setUv1(int x,int y){return this;}public VertexConsumer setUv2(int x,int y){return this;}public VertexConsumer setNormal(float x,float y,float z){return this;}public VertexConsumer setLineWidth(float width){return this;}
+        public VertexConsumer setUv1(int x,int y){overlayU=x;overlayV=y;return this;}
+        public VertexConsumer setUv2(int x,int y){lightU=x;lightV=y;return this;}
+        public VertexConsumer setNormal(float x,float y,float z){nx=x;ny=y;nz=z;return this;}
+        public VertexConsumer setLineWidth(float width){this.width=width;return this;}
     }
 }
