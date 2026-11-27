@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "id": "freevisuals",
+  "version": "${version}",
+  "name": "FreeVisuals",
+  "description": "FreeVisuals Alpha: Liquid Glass menus, cosmetic physics, system media lyrics and local companions for Fabric 1.21.11.",
+  "authors": [
+    "FreeVisuals"
+  ],
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.freevisuals.client.FreeVisualsClient"
+    ]
+  },
+  "mixins": [
+    "freevisuals.client.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "icon": "assets/freevisuals/icon.png",
+  "suggests": {
+    "ias": "*",
+    "voicechat": "*"
+  }
+}

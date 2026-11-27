@@ -1,0 +1,32 @@
+{
+  "hit_glass": {
+    "sounds": [
+      "freevisuals:hit_glass"
+    ]
+  },
+  "kill_glass": {
+    "sounds": [
+      "freevisuals:kill_glass"
+    ]
+  },
+  "hit_soft": {
+    "sounds": [
+      "freevisuals:hit_soft"
+    ]
+  },
+  "kill_soft": {
+    "sounds": [
+      "freevisuals:kill_soft"
+    ]
+  },
+  "hit_arcade": {
+    "sounds": [
+      "freevisuals:hit_arcade"
+    ]
+  },
+  "kill_arcade": {
+    "sounds": [
+      "freevisuals:kill_arcade"
+    ]
+  }
+}

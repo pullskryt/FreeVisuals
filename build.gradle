@@ -1,0 +1,196 @@
+plugins {
+    id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        freevisuals {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+    runs {
+        client {
+            if (project.hasProperty('nativeSmoke')) {
+                vmArgs '-Dfreevisuals.test.open=true',
+                    "-Dfreevisuals.test.capture=${file('../../work/freevisuals-native.png').absolutePath}",
+                    '-Dfreevisuals.test.stop=true'
+                programArgs '--width', '1440', '--height', '900'
+            }
+        }
+    }
+}
+
+repositories { mavenCentral() }
+configurations { mediaLibraries }
+configurations.implementation.extendsFrom(configurations.mediaLibraries)
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    mediaLibraries('org.endlesssource.mediainterface:windows:3.0.0') { exclude group: 'org.slf4j' }
+    mediaLibraries('org.endlesssource.mediainterface:linux:3.0.0') { exclude group: 'org.slf4j' }
+    mediaLibraries files('libs/jlayer-1.0.1.jar')
+    mediaLibraries files('libs/jcodec-0.2.5.jar')
+}
+
+// Ship both OS adapters, the JNI bridge and D-Bus transport in the one mod JAR.
+// The providers' ServiceLoader descriptors must be merged, not overwritten.
+def mediaServices = layout.buildDirectory.dir('generated/media-services')
+tasks.register('mergeMediaServices') {
+    inputs.files(configurations.mediaLibraries)
+    outputs.dir(mediaServices)
+    doLast {
+        def merged = [:].withDefault { new LinkedHashSet<String>() }
+        configurations.mediaLibraries.each { archive ->
+            zipTree(archive).matching { include 'META-INF/services/*' }.visit { item ->
+                if (!item.directory) item.file.readLines('UTF-8').each { line ->
+                    def provider = line.split('#')[0].trim()
+                    if (provider) merged[item.relativePath.pathString].add(provider)
+                }
+            }
+        }
+        merged.each { path, lines ->
+            def target = mediaServices.get().file(path).asFile
+            target.parentFile.mkdirs()
+            target.setText(lines.join('\n') + '\n', 'UTF-8')
+        }
+    }
+}
+tasks.named('jar') {
+    dependsOn 'mergeMediaServices'
+    from(mediaServices)
+    from({ configurations.mediaLibraries.collect { zipTree(it) } }) {
+        exclude 'META-INF/services/**', 'META-INF/MANIFEST.MF', '**/module-info.class', 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA'
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') { expand version: project.version }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+}
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+    withSourcesJar()
+}
+
+sourceSets {
+    smoke {
+        compileClasspath += sourceSets.client.output + sourceSets.client.compileClasspath
+        runtimeClasspath += output + compileClasspath + sourceSets.client.runtimeClasspath
+    }
+}
+tasks.register('fontSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.render.FontAtlasSmoke'
+    args file('../../work/freevisuals-font-fixed.png').absolutePath
+}
+tasks.register('p0Smoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.config.P0Smoke'
+    args file('../../work').absolutePath
+}
+tasks.register('startupSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.config.StartupSmoke'
+}
+tasks.register('graphicsSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.render.GraphicsSmoke'
+    args file('../../work').absolutePath
+}
+tasks.register('p1Smoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.media.MediaSmoke'
+}
+tasks.register('systemMediaSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.media.SystemMediaSmoke'
+}
+tasks.register('p1TargetsSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.config.P1TargetsSmoke'
+}
+tasks.register('p2Smoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.config.P2Smoke'
+    args file('../../work').absolutePath
+}
+tasks.register('cosmeticsPreview', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.cosmetic.CosmeticsPreview'
+    args file('../FreeVisuals-cosmetics.png').absolutePath, file('../../work').absolutePath
+}
+tasks.register('freelookSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.render.FreelookSmoke'
+    args file('../../work').absolutePath
+}
+tasks.register('worldMusicSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.render.WorldMusicSmoke'
+    args file('../FreeVisuals-0.6.2-preview.png').absolutePath, file('../../work').absolutePath
+}
+tasks.register('alphaMenuSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.render.AlphaMenuSmoke'
+    args file('../FreeVisuals-alpha-menu.png').absolutePath, file('../../work').absolutePath
+}
+
+tasks.register('targetHudSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.render.TargetHudSmoke'
+    args file('../../work').absolutePath
+}
+
+tasks.register('presenceSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.presence.PresenceSmoke'
+    args file('../../work').absolutePath
+}
+tasks.register('livePetSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.cosmetic.LivePetSmoke'
+}
+
+tasks.register('performanceVoiceSmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.render.PerformanceVoiceSmoke'
+    args file('../../work').absolutePath
+}
+
+tasks.register('configKeySmoke', JavaExec) {
+    dependsOn smokeClasses
+    classpath = sourceSets.smoke.runtimeClasspath
+    mainClass = 'dev.freevisuals.client.config.ConfigKeySmoke'
+    args file('../../work').absolutePath
+}

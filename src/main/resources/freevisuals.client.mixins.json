@@ -1,0 +1,41 @@
+{
+  "required": true,
+  "package": "dev.freevisuals.client.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "GameRendererMixin",
+    "LightTextureMixin",
+    "LevelVisualMixin",
+    "GuiMixin",
+    "ItemInHandRendererMixin",
+    "DebugEntriesMixin",
+    "OverlayTextureMixin",
+    "ItemEntityStateMixin",
+    "ItemEntityRendererMixin",
+    "MouseHandlerMixin",
+    "ClientPacketListenerMixin",
+    "LevelRendererMixin",
+    "EnvironmentMixin",
+    "SoundBufferLibraryMixin",
+    "InventoryScreenMixin",
+    "ContainerScreenMixin",
+    "AvatarAttachmentMixin",
+    "CosmeticCapeMixin",
+    "CosmeticElytraMixin",
+    "CameraMixin",
+    "ItemTintMixin",
+    "GuiItemTintMixin",
+    "FrontMenuMixin",
+    "MenuBackgroundMixin",
+    "MenuWidgetMixin",
+    "MenuSliderMixin",
+    "MenuListMixin",
+    "LoadingOverlayMixin",
+    "LevelLoadingMenuMixin",
+    "VoiceChatScreenMixin",
+    "VoiceChatGraphicsMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

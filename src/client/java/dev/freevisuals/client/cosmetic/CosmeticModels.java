@@ -1,0 +1,100 @@
+package dev.freevisuals.client.cosmetic;
+
+import dev.freevisuals.client.render.NativeMesh;
+import org.joml.Vector3f;
+import java.util.function.DoubleFunction;
+
+/** Original parametric meshes: curved feathers, woven cloth and sculpted head ornaments. */
+public final class CosmeticModels {
+    public record Model(NativeMesh.Builder surface,NativeMesh.Builder light){}
+    private static Model model(){return new Model(new NativeMesh.Builder(),new NativeMesh.Builder());}
+    public static Model wing(int style,int primary,int secondary){
+        Model m=model();int count=style==0?11:style==1?7:9;
+        for(int i=0;i<count;i++){
+            float f=i/(float)(count-1),rootX=.12f+f*1.05f,rootY=.03f+f*.48f,tipX=.42f+f*1.35f,tipY=-.94f+f*1.46f;
+            if(style==1){rootX=.12f+f*.8f;tipX=.55f+f*1.25f;tipY=-.98f+f*1.54f;}
+            if(style==2){tipX+=.13f*(float)Math.sin(f*Math.PI);tipY-=.12f;}
+            Vector3f a=new Vector3f(rootX,rootY,.02f),b=new Vector3f(rootX+.2f,rootY-.05f,.16f),c=new Vector3f(tipX-.15f,tipY+.15f,.15f),d=new Vector3f(tipX,tipY,.035f);
+            DoubleFunction<Vector3f> path=t->bezier(a,b,c,d,(float)t);
+            int base=style==0?mix(secondary,primary,.18f+f*.18f):style==1?mix(primary,secondary,f*.55f):mix(0x111322,primary,.1f+f*.12f);
+            leaf(m.surface,path,style==1?.16f:style==2?.095f:.085f,base,style==0?secondary:primary,style==1?205:255);
+            tube(m.surface,path,style==0?.008f:.011f,mix(primary,secondary,.35f),primary,20,6,false);
+            if(i%2==0)tube(m.light,path,.007f,primary,mix(primary,secondary,.55f),20,6,true);
+        }
+        Vector3f a=new Vector3f(.05f,0,0),b=new Vector3f(.4f,.45f,.06f),c=new Vector3f(1.3f,.78f,.06f),d=new Vector3f(1.78f,.51f,.04f);
+        tube(m.surface,t->bezier(a,b,c,d,(float)t),style==1?.023f:.018f,mix(primary,secondary,.6f),primary,40,10,false);
+        tube(m.light,t->bezier(a,b,c,d,(float)t),.009f,primary,secondary,40,6,true);
+        // A teardrop clasp, rather than a voxel hinge.
+        ellipsoid(m.surface,new Vector3f(.12f,-.05f,.02f),new Vector3f(.055f,.1f,.07f),mix(primary,secondary,.7f),12,16);
+        return m;
+    }
+    public static Model headpiece(int style,int color,int accent){
+        Model m=model();
+        if(style==0){
+            ring(m.surface,new Vector3f(0,.77f,0),.365f,.022f,color,64,10,.18f);
+            ring(m.surface,new Vector3f(0,.77f,0),.425f,.007f,mix(color,accent,.65f),64,6,.18f);
+            ring(m.light,new Vector3f(0,.77f,0),.365f,.031f,accent,64,8,.18f);
+            for(int i=0;i<5;i++){double a=i*Math.PI*2/5;ellipsoid(m.surface,new Vector3f((float)Math.cos(a)*.425f,.77f+(float)Math.sin(a)*.425f*.18f,(float)Math.sin(a)*.425f),new Vector3f(.024f,.045f,.024f),mix(color,accent,i/5f),8,10);}
+        }else if(style==1){
+            for(int sign:new int[]{-1,1}){
+                Vector3f a=new Vector3f(sign*.22f,.29f,.015f),b=new Vector3f(sign*.53f,.54f,.15f),c=new Vector3f(sign*.5f,.98f,.2f),d=new Vector3f(sign*.27f,1.18f,.04f);
+                DoubleFunction<Vector3f> path=t->bezier(a,b,c,d,(float)t);
+                taperedTube(m.surface,path,.09f,mix(0xF4EEF9,color,.3f),accent,48,12);
+                for(int i=1;i<=3;i++){float t=i*.16f;Vector3f p=path.apply((double)t);Vector3f tangent=path.apply(Math.min(1,t+.01)).sub(path.apply(Math.max(0,t-.01))).normalize();collar(m.surface,p,tangent,.095f*(float)Math.pow(1-t,.72),.011f,color);}
+                tube(m.light,t->path.apply(t*.68),.008f,accent,color,24,6,true);
+            }
+        }else{
+            ring(m.surface,new Vector3f(0,.51f,0),.286f,.022f,color,64,10,0);
+            for(int i=0;i<9;i++){
+                float a=(float)(i*Math.PI*2/9),x=(float)Math.cos(a),z=(float)Math.sin(a),height=.14f+.16f*(i%2==0?1:.3f);
+                Vector3f p=new Vector3f(x*.28f,.51f,z*.28f),q=new Vector3f(x*.31f,.51f+height,z*.31f);
+                leaf(m.surface,t->new Vector3f(p).lerp(q,(float)t).add(0,0,(float)Math.sin(t*Math.PI)*.025f),.035f,color,accent,255);
+                ellipsoid(m.surface,new Vector3f(x*.288f,.52f,z*.288f),new Vector3f(.022f,.033f,.022f),accent,8,10);
+            }
+            ring(m.light,new Vector3f(0,.51f,0),.29f,.008f,accent,64,6,0);
+        }
+        return m;
+    }
+    public static void mantle(Model m,int style,int color,int trim,float time,float movement,float length){mantle(m,style,color,trim,time,movement,length,null,new CosmeticWind.Frame(0,0,0));}
+    public static void mantle(Model m,int style,int color,int trim,float time,float movement,float length,MantleCollision collision,CosmeticWind.Frame wind){
+        m.surface.clear();m.light.clear();int panels=style==0?1:3;
+        for(int panel=0;panel<panels;panel++){
+            final int part=panel;DoubleFunction<Vector3f> left=t->cloth(style,part,-1,(float)t,time,movement,length,collision,wind),right=t->cloth(style,part,1,(float)t,time,movement,length,collision,wind);
+            for(int v=0;v<24;v++)for(int u=0;u<14;u++){
+                float t=v/24f,t2=(v+1)/24f,q=u/7f-1,q2=(u+1)/7f-1;
+                Vector3f a=cloth(style,part,q,t,time,movement,length,collision,wind),b=cloth(style,part,q2,t,time,movement,length,collision,wind),c=cloth(style,part,q2,t2,time,movement,length,collision,wind),d=cloth(style,part,q,t2,time,movement,length,collision,wind);
+                int ca=clothColor(color,trim,q,t,time),cb=clothColor(color,trim,q2,t,time),cc=clothColor(color,trim,q2,t2,time),cd=clothColor(color,trim,q,t2,time);m.surface.coloredQuad(a,b,c,d,ca,cb,cc,cd);
+            }
+            tube(m.surface,left,.011f,trim,trim,28,6,false);tube(m.surface,right,.011f,trim,trim,28,6,false);
+            tube(m.light,left,.006f,trim,trim,28,5,true);tube(m.light,right,.006f,trim,trim,28,5,true);
+            DoubleFunction<Vector3f> hem=t->cloth(style,part,(float)(t*2-1),1,time,movement,length,collision,wind);tube(m.surface,hem,.013f,trim,trim,28,6,false);
+        }
+        // Woven feather insignia on the back: separate curved threads, no cape texture.
+        if(style==0)for(int sign:new int[]{-1,1})for(int i=0;i<4;i++){final int k=i;DoubleFunction<Vector3f> seam=t->{Vector3f p=cloth(0,0,sign*(float)t*(.42f-k*.065f),.2f+k*.075f+(float)t*.17f,time,movement,length,collision,wind);p.z+=.012f;return p;};tube(m.light,seam,.006f,trim,mix(trim,0xFFFFFF,.45f),12,5,true);}
+    }
+    public static Model hat(float radius,float height,int color,boolean outline){
+        Model m=model();Vector3f top=new Vector3f(0,.54f+height,0);
+        for(int i=0;i<96;i++){double a=i*Math.PI*2/96,b=(i+1)*Math.PI*2/96;Vector3f p=new Vector3f((float)Math.cos(a)*radius,.54f,(float)Math.sin(a)*radius),q=new Vector3f((float)Math.cos(b)*radius,.54f,(float)Math.sin(b)*radius);Vector3f n=new Vector3f(p.x,height>0?radius*radius/height:1,p.z).normalize();m.surface.triangle(top,p,q,shade(mix(color,0xFFFFFF,.17f),new Vector3f(0,1,0),255),shade(color,n,255),shade(color,new Vector3f(q.x,n.y,q.z).normalize(),255));}
+        if(outline)ring(m.surface,new Vector3f(0,.54f,0),radius,.009f,mix(color,0xFFFFFF,.35f),96,6,0);
+        return m;
+    }
+    private static Vector3f cloth(int style,int panel,float u,float v,float time,float movement,float length,MantleCollision collision,CosmeticWind.Frame wind){float center=style==0?0:(panel-1)*.31f,width=style==0?.43f:.135f;float x=center+u*width*(1+v*.28f);float y=-.09f-v*1.29f*length;if(style==0)y+=.075f*(float)Math.cos(u*Math.PI*3)*v*v*v*v;else y+=Math.abs(u)*.12f*v*v;float z=.205f+(.12f+movement*.24f)*v*v+.035f*(float)Math.sin(time*2.4+v*4.2+u*3+panel)*v;x+=.026f*(float)Math.sin(time*1.7+v*3.5)*v*v;z+=wind.back()*v*v+wind.lift()*v;x+=wind.side()*v*v;y+=wind.back()*.15f*v*v;Vector3f point=new Vector3f(x,y,z);return collision==null?point:collision.push(point);}
+    private static int clothColor(int color,int trim,float u,float v,float time){float sheen=.72f+.14f*(float)Math.cos(u*9+v*2-time*.35);int base=mix(color,trim,.035f+.075f*(float)Math.pow(Math.abs(u),7));return shade(base,new Vector3f(u*.35f,.15f,1).normalize(),255,sheen);}
+    private static void leaf(NativeMesh.Builder out,DoubleFunction<Vector3f> path,float width,int base,int tip,int alpha){int along=24,across=6;for(int i=0;i<along;i++)for(int j=0;j<across;j++){float t=i/(float)along,t2=(i+1)/(float)along,v=j*2f/across-1,v2=(j+1)*2f/across-1;out.coloredQuad(leafPoint(path,t,v,width),leafPoint(path,t,v2,width),leafPoint(path,t2,v2,width),leafPoint(path,t2,v,width),leafColor(base,tip,t,v,alpha),leafColor(base,tip,t,v2,alpha),leafColor(base,tip,t2,v2,alpha),leafColor(base,tip,t2,v,alpha));}}
+    private static Vector3f leafPoint(DoubleFunction<Vector3f> path,float t,float v,float width){Vector3f p=path.apply((double)t),tangent=path.apply(Math.min(1,t+.005)).sub(path.apply(Math.max(0,t-.005)));Vector3f side=new Vector3f(-tangent.y,tangent.x,0);if(side.lengthSquared()<1e-7)side.set(1,0,0);else side.normalize();float envelope=(float)Math.pow(Math.max(0,Math.sin(t*Math.PI)),.72);return p.fma(v*width*envelope,side).add(0,0,.035f*(1-v*v)*envelope);}
+    private static int leafColor(int base,int tip,float t,float v,int alpha){return shade(mix(base,tip,t*.65f),new Vector3f(v*.65f,.12f,1).normalize(),alpha);}
+    private static void taperedTube(NativeMesh.Builder out,DoubleFunction<Vector3f> path,float radius,int base,int tip,int along,int around){tubeMesh(out,path,t->radius*(float)Math.pow(1-t,.72),base,tip,along,around,false);}
+    private static void tube(NativeMesh.Builder out,DoubleFunction<Vector3f> path,float radius,int base,int tip,int along,int around,boolean light){tubeMesh(out,path,t->radius,base,tip,along,around,light);}
+    private static void tubeMesh(NativeMesh.Builder out,DoubleFunction<Vector3f> path,java.util.function.DoubleUnaryOperator radius,int base,int tip,int along,int around,boolean light){
+        for(int i=0;i<along;i++)for(int j=0;j<around;j++){float t=i/(float)along,t2=(i+1)/(float)along;double a=j*Math.PI*2/around,b=(j+1)*Math.PI*2/around;Vector3f[] p=new Vector3f[4],n=new Vector3f[4];float[] ts={t,t,t2,t2};double[] as={a,b,b,a};int[] colors=new int[4];for(int k=0;k<4;k++){Vector3f tangent=path.apply(Math.min(1,ts[k]+.003)).sub(path.apply(Math.max(0,ts[k]-.003))).normalize();Vector3f axis=Math.abs(tangent.y)<.9?new Vector3f(0,1,0):new Vector3f(1,0,0),side=new Vector3f(tangent).cross(axis).normalize(),up=new Vector3f(tangent).cross(side).normalize();n[k]=side.mul((float)Math.cos(as[k])).fma((float)Math.sin(as[k]),up);p[k]=path.apply((double)ts[k]).fma((float)radius.applyAsDouble(ts[k]),n[k]);int rgb=mix(base,tip,ts[k]);colors[k]=light?0xB8000000|rgb:shade(rgb,n[k],255);}out.coloredQuad(p[0],p[1],p[2],p[3],colors[0],colors[1],colors[2],colors[3]);}
+    }
+    private static void collar(NativeMesh.Builder out,Vector3f center,Vector3f tangent,float radius,float thickness,int color){Vector3f side=new Vector3f(tangent).cross(new Vector3f(1,0,0)).normalize(),up=new Vector3f(tangent).cross(side).normalize();tube(out,t->new Vector3f(center).fma((float)Math.cos(t*Math.PI*2)*radius,side).fma((float)Math.sin(t*Math.PI*2)*radius,up),thickness,color,color,32,6,false);}
+    private static void ring(NativeMesh.Builder out,Vector3f center,float radius,float thickness,int color,int steps,int sides,float tilt){tube(out,t->new Vector3f(center).add((float)Math.cos(t*Math.PI*2)*radius,(float)Math.sin(t*Math.PI*2)*radius*tilt,(float)Math.sin(t*Math.PI*2)*radius),thickness,color,color,steps,sides,false);}
+    public static void ellipsoid(NativeMesh.Builder out,Vector3f center,Vector3f size,int color,int rows,int columns){for(int i=0;i<rows;i++)for(int j=0;j<columns;j++){Vector3f[] p=new Vector3f[4];int[] colors=new int[4];double[] as={j*Math.PI*2/columns,(j+1)*Math.PI*2/columns,(j+1)*Math.PI*2/columns,j*Math.PI*2/columns},bs={i*Math.PI/rows,i*Math.PI/rows,(i+1)*Math.PI/rows,(i+1)*Math.PI/rows};for(int k=0;k<4;k++){Vector3f n=new Vector3f((float)(Math.cos(as[k])*Math.sin(bs[k])),(float)Math.cos(bs[k]),(float)(Math.sin(as[k])*Math.sin(bs[k])));p[k]=new Vector3f(n).mul(size).add(center);colors[k]=shade(color,n,255);}out.coloredQuad(p[0],p[1],p[2],p[3],colors[0],colors[1],colors[2],colors[3]);}}
+    private static Vector3f bezier(Vector3f a,Vector3f b,Vector3f c,Vector3f d,float t){float q=1-t;return new Vector3f(a).mul(q*q*q).fma(3*q*q*t,b).fma(3*q*t*t,c).fma(t*t*t,d);}
+    public static int mix(int a,int b,float t){t=Math.clamp(t,0,1);int result=0;for(int s:new int[]{16,8,0})result|=Math.round(((a>>s)&255)*(1-t)+((b>>s)&255)*t)<<s;return result;}
+    private static int shade(int rgb,Vector3f normal,int alpha){return shade(rgb,normal,alpha,1);}
+    private static int shade(int rgb,Vector3f normal,int alpha,float extra){float diffuse=.48f+.52f*Math.max(0,normal.dot(new Vector3f(-.35f,.65f,1).normalize())),spec=(float)Math.pow(Math.max(0,normal.dot(new Vector3f(.2f,.35f,1).normalize())),26)*.28f;int out=alpha<<24;for(int s:new int[]{16,8,0})out|=Math.clamp(Math.round((((rgb>>s)&255)*diffuse+255*spec)*extra),0,255)<<s;return out;}
+    public static Model empty(){return model();}
+    private CosmeticModels(){}
+}
