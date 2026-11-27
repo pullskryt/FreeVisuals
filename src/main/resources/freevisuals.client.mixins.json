@@ -45,7 +45,11 @@
     "StreamerTextMixin",
     "VisualVitalsMixin",
     "FakePlayerInteractionMixin",
-    "FreelookPerspectiveMixin"
+    "FreelookPerspectiveMixin",
+    "HudGuiStateMixin",
+    "HudGuiTextMixin",
+    "HudGuiItemMixin",
+    "OnlineTabBadgeMixin"
   ],
   "injectors": {
     "defaultRequire": 1

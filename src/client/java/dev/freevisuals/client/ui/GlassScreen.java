@@ -166,7 +166,7 @@ public final class GlassScreen extends Screen {
             r.solid(gx+18,rowY+rh-1,gw-36,.7f,.3f,0x14FFFFFF);}rowY+=rh;}
     }
     private void addClipped(float bx,float by,float bw,float bh,Runnable action){float top=Math.max(by,clipTop),bottom=Math.min(by+bh,clipBottom);if(bottom>top)add(bx,top,bw,bottom-top,action);}
-    private void openModule(Modules.Module module){searchFocused=false;if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
+    private void openModule(Modules.Module module){searchFocused=false;if(module.key().equals("online")){minecraft.setScreen(new OnlineSettingsScreen(this));return;}if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
     private void drawModules(GlassRenderer r,float bx,float by,float bw,float dt){
         float yy=by,cw=(bw-14)/2;
         if(search.isBlank()&&page.id().equals("theme")){

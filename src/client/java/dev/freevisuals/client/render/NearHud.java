@@ -67,11 +67,13 @@ public final class NearHud {
         float fit=Math.min(1,Math.min((c.getWindow().getWidth()-16)/(WIDTH*scale),(c.getWindow().getHeight()-16)/(h*scale)));if(fit<1)scale*=fit*.99f;
         var bounds=s.placement(HudElement.NEAR).resolve(c.getWindow().getWidth(),c.getWindow().getHeight(),WIDTH*scale,h*scale);
         float x=bounds.x()/guiScale,y=bounds.y()/guiScale,k=scale/guiScale;
+        try(var transition=HudTransitions.gui(HudElement.NEAR,x-3,y-3,WIDTH*k+6,h*k+6,editor)){
         int accent=0xFF000000|s.accent();
         if(!GuiStyles.hudRegion(graphics,"near_hud",x-3,y-3,WIDTH*k+6,h*k+6,0,0,r->{
             r.panel(x,y,WIDTH*k,h*k,12*k,0);
             for(int i=0;i<count;i++){
                 float rowY=y+(PAD+i*ROW)*k;
+                var skin=c.getTextureManager().getTexture(players.get(i).getSkin().body().texturePath()).getTexture();if(skin instanceof com.mojang.blaze3d.opengl.GlTexture texture)r.skinHead(texture.glId(),x+10*k,rowY+2*k,18*k,4*k);
                 float meterWidth=r.textWidth(meters[i],10.5f*k);
                 float top=r.centeredTop(names[i]+meters[i],rowY,ROW*k,10.5f*k);
                 float arrowX=x+(WIDTH-PAD-9)*k,arrowY=rowY+11*k;
@@ -82,15 +84,8 @@ public final class NearHud {
                 r.text(r.fit(dev.freevisuals.client.StreamerMode.displayName(names[i]),nameSpace,10.5f*k),x+34*k,top,10.5f*k,TEXT);
             }
         }))return;
-        graphics.pose().pushMatrix();graphics.pose().translate(x,y);graphics.pose().scale(k,k);
-        for(int i=0;i<count;i++){
-            var skin=players.get(i).getSkin().body().texturePath();
-            int yy=PAD+i*ROW+2;
-            for(int row=0;row<18;row++){float dy=Math.max(0,4-Math.min(row+.5f,17.5f-row));int inset=(int)Math.ceil(4-Math.sqrt(Math.max(0,16-dy*dy)));graphics.enableScissor(10+inset,yy+row,28-inset,yy+row+1);
-                graphics.blit(RenderPipelines.GUI_TEXTURED,skin,10,yy,8,8,18,18,8,8,64,64);graphics.blit(RenderPipelines.GUI_TEXTURED,skin,10,yy,40,8,18,18,8,8,64,64);graphics.disableScissor();}
 
         }
-        graphics.pose().popMatrix();
     }
     private static List<AbstractClientPlayer> nearby(Minecraft client){
         double range=FreeVisualsClient.CONFIG.value("nearRange");

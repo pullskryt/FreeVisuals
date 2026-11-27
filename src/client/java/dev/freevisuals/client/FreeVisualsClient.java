@@ -29,6 +29,8 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static final GlassRenderer RENDERER=new GlassRenderer();
     public static KeyMapping MENU,ZOOM,WATERMARK,FREELOOK;
     public static MusicService MUSIC;
+    public static dev.freevisuals.client.online.OnlineService ONLINE;
+    private static long onlineSampled;
     public static dev.freevisuals.client.presence.DiscordPresence PRESENCE;
     private static final ZoomAnimation ZOOM_ANIMATION=new ZoomAnimation();
     public static float zoomFactor(){return CONFIG==null?1:(float)ZOOM_ANIMATION.sample(zooming(),CONFIG.value("zoomFactor"),CONFIG.value("zoomDuration"),System.nanoTime());}
@@ -54,7 +56,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
             public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager){dev.freevisuals.client.render.ItemIcons.invalidate();}
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(FreeVisualsClient::onClientStarted);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
         AttackEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
             if(world.isClientSide()&&player==Minecraft.getInstance().player)dev.freevisuals.client.effects.CombatEffects.attack(entity);
             return InteractionResult.PASS;
@@ -63,6 +65,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
     }
     private static void onClientStarted(Minecraft client){
         PRESENCE=new dev.freevisuals.client.presence.DiscordPresence();
+        ONLINE=new dev.freevisuals.client.online.OnlineService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
         MUSIC=new MusicService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
         var window=client.getWindow();
         if(window!=null&&window.getWidth()>0&&window.getHeight()>0){CONFIG.migrateHud(window.getWidth(),window.getHeight());safeSave();}
@@ -76,6 +79,12 @@ public final class FreeVisualsClient implements ClientModInitializer {
         FakePlayers.tick(c);
         dev.freevisuals.client.cosmetic.Rooster.tick(c);
         Freelook.update(c);
+        if(ONLINE!=null&&System.nanoTime()-onlineSampled>1_000_000_000L){
+            onlineSampled=System.nanoTime();var ids=new java.util.LinkedHashSet<java.util.UUID>();
+            if(c.level!=null&&c.player!=null)c.level.players().stream().filter(p->p!=c.player).sorted(java.util.Comparator.comparingDouble(p->p.distanceToSqr(c.player))).limit(64).forEach(p->ids.add(p.getUUID()));
+            if(c.getConnection()!=null)for(var info:c.getConnection().getOnlinePlayers()){if(ids.size()>=64)break;ids.add(info.getProfile().id());}
+            ONLINE.configure(CONFIG.enabled("online")&&c.player!=null,c.player==null?null:c.player.getUUID(),c.player==null?"":c.player.getGameProfile().name(),dev.freevisuals.client.online.CosmeticProfile.export(CONFIG),java.util.List.copyOf(ids));
+        }
         ChatMacros.tick(c);
         dev.freevisuals.client.effects.WorldEffects.tick(c);
         if(PRESENCE!=null)PRESENCE.configure(CONFIG.enabled("discordPresence")&&!(StreamerMode.active()&&CONFIG.enabled("streamerDiscord")),CONFIG.discordApplicationId,CONFIG.discordAssetKey,c.level==null?dev.freevisuals.client.presence.DiscordPresence.Scene.MENU:c.hasSingleplayerServer()?dev.freevisuals.client.presence.DiscordPresence.Scene.SINGLEPLAYER:dev.freevisuals.client.presence.DiscordPresence.Scene.MULTIPLAYER);
@@ -97,11 +106,11 @@ public final class FreeVisualsClient implements ClientModInitializer {
         if(CONFIG==null||renderFailed)return;var c=Minecraft.getInstance();if(c.getWindow().getWidth()<1||c.getWindow().getHeight()<1)return;
         dev.freevisuals.client.render.GlassShards.prune();
         boolean menu=c.screen instanceof GlassScreen||c.screen instanceof HudEditorScreen;
-        if(!menu&&(c.player==null||c.options.hideGui||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))){dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
+        if(!menu&&(c.player==null||(c.options.hideGui||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))&&!dev.freevisuals.client.render.HudTransitions.hasGl())){dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
         try(var saved=new GlassRenderer.State()){
-            if(c.screen instanceof GlassScreen screen)screen.drawNative(RENDERER);
+            if(c.screen instanceof GlassScreen screen){HudSystem.hide(RENDERER);screen.drawNative(RENDERER);}
             else if(c.screen instanceof HudEditorScreen editor)editor.drawNative(RENDERER);
-            else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));HudSystem.draw(RENDERER);}
+            else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));if(c.options.hideGui||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))HudSystem.hide(RENDERER);else HudSystem.draw(RENDERER);}
         }catch(Throwable error){renderFailed=true;LOG.error("FreeVisuals renderer disabled after an error; Minecraft rendering remains available",error);if(Boolean.getBoolean("freevisuals.test.stop"))c.stop();}
         dev.freevisuals.client.ui.ClosingWindows.finish(c);
     }

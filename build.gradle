@@ -251,3 +251,26 @@ tasks.register('alphaNinePreview', JavaExec) {
  mainClass = 'dev.freevisuals.client.cosmetic.AlphaNinePreview'
  args file('../FreeVisuals-alpha9-target-esp.png').absolutePath, file('../../work').absolutePath
 }
+
+
+tasks.register('alphaTenSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.AlphaTenSmoke'
+ args file('../../work').absolutePath
+}
+
+
+tasks.register('alphaTenGlSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.AlphaTenGlSmoke'
+}
+
+
+tasks.register('onlineCosmeticsSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.OnlineCosmeticsSmoke'
+ args file('../../work').absolutePath, file('../FreeVisuals-Cosmetics').absolutePath
+}

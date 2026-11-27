@@ -19,7 +19,7 @@ public abstract class GameRendererMixin {
     @Inject(method="updateCamera",at=@At("HEAD"))
     private void freevisuals$cameraMode(CallbackInfo ci){dev.freevisuals.client.Freelook.update(net.minecraft.client.Minecraft.getInstance());}
     @Inject(method="render",at=@At("HEAD"))
-    private void freevisuals$beginGui(CallbackInfo ci){dev.freevisuals.client.render.GuiStyles.beginFrame();dev.freevisuals.client.cosmetic.AvatarAttachments.beginFrame();}
+    private void freevisuals$beginGui(CallbackInfo ci){dev.freevisuals.client.render.GuiStyles.beginFrame();dev.freevisuals.client.render.HudTransitions.beginFrame();dev.freevisuals.client.cosmetic.AvatarAttachments.beginFrame();}
     @Inject(method="renderLevel",at=@At(value="INVOKE",target="Lnet/minecraft/client/renderer/LevelRenderer;renderLevel(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",shift=At.Shift.AFTER))
     private void freevisuals$effects(DeltaTracker delta,CallbackInfo ci,@Local(ordinal=0) Matrix4f projection,@Local(ordinal=1) Matrix4f view){try{FreeVisualsClient.worldEffects(projection,view);}finally{dev.freevisuals.client.cosmetic.AvatarAttachments.endWorld();}}
     @Inject(method="render",at=@At("TAIL"))

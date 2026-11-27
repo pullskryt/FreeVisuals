@@ -16,8 +16,6 @@ public abstract class EntityRendererMixin {
         var client=net.minecraft.client.Minecraft.getInstance();
         if(entity==client.player&&FreeVisualsClient.CONFIG!=null&&FreeVisualsClient.CONFIG.enabled("selfNameTag")&&client.getConnection()!=null){var info=client.getConnection().getPlayerInfo(entity.getUUID());if(info!=null){var supplied=info.getTabListDisplayName();if(supplied!=null&&!supplied.getString().isBlank())original=supplied;}}
         if(original==null)return null;
-        if(entity instanceof net.minecraft.world.entity.player.Player&&StreamerMode.active()&&FreeVisualsClient.CONFIG.enabled("streamerNickname"))return Component.literal(StreamerMode.nickname());
-        String replaced=StreamerMode.replaceNickname(original.getString());
-        return replaced.equals(original.getString())?original:Component.literal(replaced).withStyle(original.getStyle());
+        return dev.freevisuals.client.online.OnlineCosmetics.badge(StreamerMode.replaceComponent(original),entity.getUUID());
     }
 }

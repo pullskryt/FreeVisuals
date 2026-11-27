@@ -11,7 +11,7 @@ import static org.lwjgl.opengl.GL33.*;
 
 /** A native framebuffer renderer. Glass samples the world, never a solid panel fill. */
 public final class GlassRenderer {
-    private int solid,glass,blur,font,post,image,backdrop,coverTexture,vao,scene,blurA,blurB,history,framebuffer,mainFramebuffer;
+    private int solid,glass,blur,font,post,image,skinHead,backdrop,coverTexture,vao,scene,blurA,blurB,history,framebuffer,mainFramebuffer;
     private GlassRenderer backdropSource;
     private String coverId="";
     private boolean accentFont;
@@ -29,7 +29,7 @@ public final class GlassRenderer {
     public void initialize(){
         if(initialized)return;
         vao=glGenVertexArrays();framebuffer=glGenFramebuffers();mainFramebuffer=glGenFramebuffers();
-        solid=program("solid");glass=program("glass");blur=program("blur");font=program("font");post=program("post");image=program("image");backdrop=program("backdrop");
+        solid=program("solid");glass=program("glass");blur=program("blur");font=program("font");post=program("post");image=program("image");skinHead=program("skin_head");backdrop=program("backdrop");
         scene=texture();blurA=texture();blurB=texture();history=texture();initialized=true;
     }
     public void begin(float scale){
@@ -46,6 +46,7 @@ public final class GlassRenderer {
         projection(scale);alpha=1;backdropSource=null;
     }
     public void projection(float scale){renderScale=scale;guiW=width/scale;guiH=height/scale;}
+    GlassRenderer actualBackdrop(){return backdropSource==null?this:backdropSource;}
     boolean useBackdrop(GlassRenderer source){if(source.width!=width||source.height!=height)return false;backdropSource=source;return true;}
     public void capture(float radius){
         backdropSource=null;
@@ -126,6 +127,7 @@ public final class GlassRenderer {
         }
         imageTexture(tex,x,y,size,size,0);
     }
+    public void skinHead(int texture,float x,float y,float size,float radius){use(skinHead);rect(skinHead,x,y,size,size);u1(skinHead,"Radius",radius);u1(skinHead,"Opacity",alpha);bind(texture,0,"Image",skinHead);glDrawArrays(GL_TRIANGLES,0,6);}
     public void imageTexture(int texture,float x,float y,float w,float h,float radius){use(image);rect(image,x,y,w,h);u1(image,"Radius",radius);u1(image,"Opacity",alpha);bind(texture,0,"Image",image);glDrawArrays(GL_TRIANGLES,0,6);}
     public void text(String text,float x,float y,float size,int color,boolean glow){
         if(text==null||text.isEmpty())return;text=dev.freevisuals.client.StreamerMode.replaceNickname(text);FontAtlas page=fontPage(size);float pen=x*renderScale,baseline=Math.round(y*renderScale+page.ascent);

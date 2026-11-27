@@ -13,7 +13,7 @@ public final class StreamerSettingsScreen extends Screen {
  private int panelWidth(){return Math.min(390,width-28);}private int left(){return (width-panelWidth())/2;}private int top(){return Math.max(34,(height-282)/2);}
  @Override protected void init(){int x=left(),y=top(),w=panelWidth();String old=nickname==null?FreeVisualsClient.CONFIG.streamerNick:nickname.getValue();
  nickname=addRenderableWidget(new EditBox(font,x+23,y+85,w-46,20,Component.literal("Ник для стрима")));nickname.setBordered(false);nickname.setMaxLength(28);nickname.setValue(old);nickname.setTextColor(0xFFEFE3FF);
- String[] keys={"streamerPasswords","streamerNickname","streamerDiscord"},labels={"Скрывать пароли","Заменять ник","Скрывать Discord-активность"};
+ String[] keys={"streamerPasswords","streamerNickname","streamerDiscord"},labels={"Скрывать пароли","Заменять только мой ник","Скрывать Discord-активность"};
  for(int i=0;i<keys.length;i++){String key=keys[i],label=labels[i];addRenderableWidget(Button.builder(Component.literal(label+state(key)),b->{FreeVisualsClient.CONFIG.toggle(key);b.setMessage(Component.literal(label+state(key)));FreeVisualsClient.safeSave();}).bounds(x+18,y+121+i*29,w-36,23).build());}
  addRenderableWidget(Button.builder(Component.literal("Сохранить и включить"),b->{FreeVisualsClient.CONFIG.streamerNick=nickname.getValue().strip();FreeVisualsClient.CONFIG.set("streamerMode",1);feedback=FreeVisualsClient.safeSave()?"Защита включена":"Не удалось сохранить";}).bounds(x+18,y+223,w-116,25).build());
  addRenderableWidget(Button.builder(Component.literal("Готово"),b->onClose()).bounds(x+w-90,y+223,72,25).build());setInitialFocus(nickname);}

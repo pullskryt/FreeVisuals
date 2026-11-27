@@ -29,7 +29,9 @@ public final class Settings {
     private List<Preset> presetCache;
     public record Preset(String name, Path path, JsonObject data) {}
     public Settings() { this(FabricLoader.getInstance().getConfigDir().resolve("freevisuals")); }
-    public Settings(Path directory) { this.directory=directory;resetAll();load(); }
+    public Settings(Path directory) { this(directory,true); }
+    private Settings(Path directory,boolean read){this.directory=directory;resetAll();if(read)load();}
+    public static Settings detached(){return new Settings(Path.of("."),false);}
     public HudPlacement placement(HudElement element){return hud.getOrDefault(element,element.defaults());}
     public void place(HudElement element,HudPlacement placement){hud.put(element,placement);}
     public void resetHud(){for(var element:HudElement.values())hud.put(element,element.defaults());}

@@ -55,11 +55,13 @@ public final class HudSystem {
         return result;
     }
     public static void draw(GlassRenderer r){
-        for(var widget:layout(r,false))drawPlaced(r,widget);
+        for(var widget:layout(r,false))HudTransitions.draw(r,widget,HudSystem::drawPlaced);
+        HudTransitions.endGl(r);
         var c=Minecraft.getInstance();if((FreeVisualsClient.CONFIG.enabled("crosshair")||HitMarker.visible())&&c.screen==null&&c.options.getCameraType().isFirstPerson()){
             float scale=density();r.projection(scale);Crosshair.draw(r,c.getWindow().getWidth()/scale/2,c.getWindow().getHeight()/scale/2);
         }
     }
+    public static void hide(GlassRenderer r){if(!HudTransitions.hasGl())return;r.begin(1);r.capture((float)FreeVisualsClient.CONFIG.value("glassBlur"));HudTransitions.endGl(r);}
     private static void cpsBox(GlassRenderer r,float x,float y,int count,boolean held){
         r.glass(x,y,31,31,8,held?.55f:0);
         r.centeredText(String.valueOf(count),x,y,31,18,10,held?accent():TEXT);

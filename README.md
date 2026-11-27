@@ -1,6 +1,6 @@
 # FreeVisuals
 
-Обновление alpha.9: [поиск, управление музыкой, новые звуки, Target ESP и усиленное размытие паролей](docs/alpha9.md). Совместимость с Sodium сохранена: [alpha.8](docs/alpha8.md).
+Обновление alpha.10: [анимации HUD, удержание цели, исправление приватности и Near HUD, локальный онлайн-клиент](docs/alpha10.md). Предыдущие изменения: [alpha.9](docs/alpha9.md).
 
 <p align="center">
   <img src="src/main/resources/assets/freevisuals/icon.png" width="96" height="96" alt="FreeVisuals">
@@ -49,6 +49,7 @@
 ### HUD и редактор HUD
 
 - Редактор HUD: перетаскивание, колесо для масштаба, привязка к краям/центру (**Alt** отключает), стрелки ±1 px (**Shift**+стрелки ±10 px), **R** сброс элемента, **Ctrl+R** сброс всех, **Esc** назад, **правый Shift** сохранить и закрыть. Нормализованные координаты + якоря сохраняют позицию при смене разрешения.
+- Появление HUD — мягкое проявление; скрытие — стеклянные фрагменты. Target HUD и ESP остаются после отвода прицела, затем исчезают; задержка настраивается за ПКМ по Target HUD.
 - Элементы HUD: **Watermark**, **Keystrokes** (WASD + счётчики CPS левой и правой кнопок мыши), **Coordinates**, **Armor Status** (реальные спрайты брони + прочность), **Potion Status**, **Keybinds**, **Mini Inventory** (27 ячеек, штатный рендер), **Mini Model** (скин, слои, slim/wide, анимация шага, попадание, свой рендер без плащей/брони), **Target HUD** (голова цели, здоровье, руки, броня; луч до блока; скрытая за стеной цель исчезает), **Near HUD** (игроки поблизости: голова скина, ник, метры и анимированная стрелка направления), **Music Player**, **прочие оверлеи**.
 - Данные HUD: FPS клиента, ping (`PlayerInfo`), координаты, нажатия WASD, экипировка, эффекты, время сессии; вне мира отсутствующие сетевые данные — `--`; игровых демо-значений нет.
 - **Visual Inventory** / **Visual Hotbar**: оформление инвентаря/хотбара в теме, штатные предметы/слоты/клики/перетаскивание; плавное перемещение выделения; след **motion blur** при включённом Motion Blur; **ватермарка инвентаря** — крылья FreeVisuals рядом с кнопкой книги рецептов. Контейнеры пока не меняются.
@@ -69,7 +70,7 @@
 - **Sword Swing**: Smooth / Old / Spin / Swipe / Stab + **Sideways** (боковой взмах, наклон/сила/темп); меняется только отрисовка.
 - **Item Recolor**: HEX/RGB, сила, прозрачность; отдельные переключатели для руки/GUI/земли; обычные модели с сохранением текстур; специальные модели (щит/карта/сундук) остаются штатными.
 - **Near HUD**: игроки поблизости — по строке на человека: голова скина, ник, метры и **стрелка направления**; стрелка плавно поворачивается к цели (анимация с Motion) и рисует **motion blur** след при быстром повороте; дистанция и число строк настраиваются.
-- **Streamer Mode**: свой кастомный ник **только у себя** — чат, таб-лист, неймтеги и элементы HUD показывают замену, настоящий ник не уходит с клиента; пароли после `/login` и `/register` (и `/reg`) маскируются в чате сплошной полосой. Настройка ника — ПКМ по карточке.
+- **Streamer Mode**: свой кастомный ник **только у себя**, с сохранением префиксов, цветов и чужих имён — чат, таб-лист, неймтеги и элементы HUD показывают замену, замена относится к отображению; пароли после `/login` и `/register` (и `/reg`) маскируются в чате сплошной полосой. Настройка ника — ПКМ по карточке.
 - **Aspect Ratio**: 4:3, 16:10, 1:1, 16:9, Custom; меняет проекцию мира и предметов, меню/HUD не трогает.
 - **Uncapped FPS**: снимает лимит кадров + отключает VSync при включении, возвращает прежние значения при отключении (если пользователь не менял); качество/дальность не снижаются. По умолчанию включено.
 - Производительность HUD: текстуры под размер области, один захват + размытие кадра, ограниченный луч поиска цели, кэширование косметических мешей.
@@ -96,6 +97,10 @@
 - **«Аккаунты»**: открывает экран **In-Game Account Switcher (IAS)**, если установлен отдельно; пароли/сессии/авторизация — в IAS. `fabric.mod.json` `suggests` `ias` и `voicechat`.
 - **Discord Rich Presence**: кнопка Discord/ПКМ по модулю; Application ID; ключ картинки из Rich Presence → Art Assets = `freevisuals`; меню/одиночная/мультиплеер + время сессии; статус соединения в меню; без Application ID выключено; **токен бота не используется**. На Windows исправлен хендшейк через штатный API pipe. [Discord IPC](https://docs.discord.com/developers/topics/rpc).
 
+### Онлайн-косметика
+
+«Тема → Онлайн»: обмен параметрами надетой косметики с другими клиентами через JSON-сервис; чужие крылья, мантии, головные уборы и значок возле ника. Свой UUID при загрузке пропускается. Настройки подключения — за ПКМ; модуль выключен по умолчанию. Общий Cloudflare-сервис размещается отдельно, локальная версия проверена двумя HTTP-клиентами. Подробнее — [alpha.10](docs/alpha10.md).
+
 ### Кейбинды и макросы
 
 - По умолчанию: **правый Shift** — меню, **C** — Zoom (удержание), **V** — ватермарка; **Left Alt** — Freelook (дефолт, меняется).
@@ -113,11 +118,11 @@
 ## Установка
 
 1. Установить **Fabric Loader для Minecraft 1.21.11** и **Fabric API для той же версии**. (**Java 21**.)
-2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.9.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
+2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.10.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
 3. **Полностью перезапустить Minecraft** и нажать **правый Shift**. (После замены JAR перезапуск обязателен; конфиг сбрасывать не нужно.)
 4. Опционально: **Simple Voice Chat** (Fabric 1.21.11) и **In-Game Account Switcher** — отдельно, в ту же сборку.
 
-**Скачать.** [Релиз 0.7.0-alpha.9](https://github.com/pullskryt/FreeVisuals/releases/tag/0.7.0-alpha.9): [только FreeVisuals JAR](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.9/freevisuals-0.7.0-alpha.9.jar) или [сборка с модами](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.9/FreeVisuals-0.7.0-alpha.9-Fabric-1.21.11.zip). Архив содержит папку `mods` с FreeVisuals, Fabric API, IAS и Simple Voice Chat, а также инструкцию. Minecraft и Fabric Loader устанавливаются отдельно; для существующей сборки можно скачать только JAR. Кнопка «Скачать» на [сайте](https://pullskryt.github.io/FVsite/) ведёт на новый архив. Исходники — в этом репозитории.
+**Скачать.** [Релиз 0.7.0-alpha.10](https://github.com/pullskryt/FreeVisuals/releases/tag/0.7.0-alpha.10): [только FreeVisuals JAR](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.10/freevisuals-0.7.0-alpha.10.jar) или [сборка с модами](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.10/FreeVisuals-0.7.0-alpha.10-Fabric-1.21.11.zip). Архив содержит папку `mods` с FreeVisuals, Fabric API, IAS и Simple Voice Chat, а также инструкцию. Minecraft и Fabric Loader устанавливаются отдельно; для существующей сборки можно скачать только JAR. Кнопка «Скачать» на [сайте](https://pullskryt.github.io/FVsite/) ведёт на новый архив. Исходники — в этом репозитории.
 
 **Настройки.** `config/freevisuals/config.json`; пресеты: `config/freevisuals/presets/`; свои звуки: `config/freevisuals/sounds/`; тексты: `config/freevisuals/lyrics/`; кэш LRCLIB: `config/freevisuals/lyrics-cache/`.
 
@@ -137,7 +142,7 @@ PowerShell, установленный **JDK 21**:
 .\gradlew.bat build
 ```
 
-JAR: `build/libs/freevisuals-0.7.0-alpha.9.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
+JAR: `build/libs/freevisuals-0.7.0-alpha.10.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
 
 ---
 

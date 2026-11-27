@@ -42,7 +42,7 @@ public final class TargetHud {
     }
 
     public static boolean available(boolean editor){
-        var c=Minecraft.getInstance();current=pick(c);
+        var c=Minecraft.getInstance();current=editor?pick(c):TargetFocus.held(c)?TargetFocus.target(c):null;
         if(current==null&&editor)current=c.player;
         return current!=null||editor;
     }
@@ -55,6 +55,7 @@ public final class TargetHud {
         float fit=Math.min(1,Math.min((c.getWindow().getWidth()-16)/(WIDTH*scale),(c.getWindow().getHeight()-16)/(HEIGHT*scale)));if(fit<1)scale*=fit*.99f;
         var bounds=s.placement(HudElement.TARGET).resolve(c.getWindow().getWidth(),c.getWindow().getHeight(),WIDTH*scale,HEIGHT*scale);
         float x=bounds.x()/guiScale,y=bounds.y()/guiScale,k=scale/guiScale;
+        try(var transition=HudTransitions.gui(HudElement.TARGET,x-3,y-3,WIDTH*k+6,HEIGHT*k+6,editor)){
         long now=System.nanoTime();float dt=sampledAt==0?1:Math.min(.1f,(now-sampledAt)/1e9f);sampledAt=now;
         if(!player.getUUID().equals(previousId)){shownHealth=player.getHealth();previousId=player.getUUID();}
         else shownHealth=s.enabled("animations")?Motion.approach(shownHealth,player.getHealth(),12,dt):player.getHealth();
@@ -78,6 +79,7 @@ public final class TargetHud {
         ItemStack[] equipment={right?off:main,player.getItemBySlot(EquipmentSlot.HEAD),player.getItemBySlot(EquipmentSlot.CHEST),player.getItemBySlot(EquipmentSlot.LEGS),player.getItemBySlot(EquipmentSlot.FEET),right?main:off};
         for(int i=0;i<equipment.length;i++){int xx=SLOT_X[i]+4,yy=67;graphics.renderItem(player,equipment[i],xx,yy,i);graphics.renderItemDecorations(c.font,equipment[i],xx,yy);}
         graphics.pose().popMatrix();
+        }
     }
     private TargetHud(){}
 }

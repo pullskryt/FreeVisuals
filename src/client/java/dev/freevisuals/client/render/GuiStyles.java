@@ -28,6 +28,7 @@ public final class GuiStyles {
     private static final Selector hotbar=new Selector(false),inventory=new Selector(true);
     private static Object inventoryOwner;
     public static void beginFrame(){frame++;}
+    public static long frameId(){return frame;}
     static boolean reuseBackdrop(GlassRenderer target){if(target==renderer||captured!=frame)return false;return target.useBackdrop(renderer);}
     private static final class Selector {
         final boolean inventory;
@@ -101,9 +102,22 @@ public final class GuiStyles {
         var c=Minecraft.getInstance();var s=FreeVisualsClient.CONFIG;if(s==null||!s.enabled("miniInventory")||c.player==null||c.options.hideGui||c.screen instanceof dev.freevisuals.client.ui.GlassScreen)return;
         float scale=HudSystem.density()*(float)s.placement(HudElement.MINI_INVENTORY).scale(),guiScale=c.getWindow().getWidth()/(float)graphics.guiWidth(),w=184,h=inventoryHudHeight();scale=Math.min(scale,Math.min((c.getWindow().getWidth()-16)/w,(c.getWindow().getHeight()-16)/h));
         var rect=s.placement(HudElement.MINI_INVENTORY).resolve(c.getWindow().getWidth(),c.getWindow().getHeight(),w*scale,h*scale);float x=rect.x()/guiScale,y=rect.y()/guiScale,k=scale/guiScale;boolean title=s.enabled("inventoryHudTitle");
+        try(var transition=HudTransitions.gui(HudElement.MINI_INVENTORY,x-3,y-3,w*k+6,h*k+6,c.screen instanceof dev.freevisuals.client.ui.HudEditorScreen)){
         hudRegion(graphics,"mini_inventory",x-3,y-3,w*k+6,h*k+6,0,0,r->{r.panel(x,y,w*k,h*k,12*k,0);if(title)r.text("INVENTORY",x+10*k,y+6*k,8*k,0xFF000000|s.accent());for(int row=0;row<3;row++)for(int col=0;col<9;col++)r.solid(x+(10+col*18)*k,y+((title?22:7)+row*18)*k,17*k,17*k,3*k,0x0DFFFFFF);});
         graphics.pose().pushMatrix();graphics.pose().translate(x,y);graphics.pose().scale(k,k);
         for(int row=0;row<3;row++)for(int col=0;col<9;col++){var stack=c.player.getInventory().getItem(9+row*9+col);int xx=10+col*18,yy=(title?22:7)+row*18;graphics.renderItem(stack,xx,yy);graphics.renderItemDecorations(c.font,stack,xx,yy);}graphics.pose().popMatrix();
+        }
+    }
+    /** Allocate only a cropped alpha layer when a native-GL HUD starts disappearing. */
+    public static int captureHud(GlassRenderer source,float x,float y,float w,float h,Consumer<GlassRenderer> draw){
+        var target=Minecraft.getInstance().getMainRenderTarget();int width=target.width,height=target.height;
+        int px=(int)Math.floor(x),py=(int)Math.floor(y),pw=Math.max(1,(int)Math.ceil(w)),ph=Math.max(1,(int)Math.ceil(h));
+        try(var saved=new GlassRenderer.State()){
+            initialize(width,height);var backdrop=source.actualBackdrop();renderer.beginTarget(scratch,width,height,1);if(backdrop!=renderer)renderer.useBackdrop(backdrop);
+            glEnable(GL_SCISSOR_TEST);glScissor(px,height-py-ph,pw,ph);glClearBufferfv(GL_COLOR,0,new float[]{0,0,0,0});draw.accept(renderer);glDisable(GL_SCISSOR_TEST);
+            int texture=glGenTextures();glBindTexture(GL_TEXTURE_2D,texture);glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,pw,ph,0,GL_RGBA,GL_UNSIGNED_BYTE,0L);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
+            resolveRegion(scratch,texture,width,height,px,py,pw,ph);return texture;
+        }
     }
     /** Top-left GUI crop, straight-alpha output and vertical flip, shared by menus and HUD. */
     static void resolveRegion(int source,int destination,int width,int height,int px,int py,int pw,int ph){
