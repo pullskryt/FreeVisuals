@@ -58,5 +58,65 @@
     "sounds": [
       "freevisuals:ui_chime"
     ]
+  },
+  "hit_wood": {
+    "sounds": [
+      "freevisuals:hit_wood"
+    ]
+  },
+  "kill_wood": {
+    "sounds": [
+      "freevisuals:kill_wood"
+    ]
+  },
+  "ui_wood": {
+    "sounds": [
+      "freevisuals:ui_wood"
+    ]
+  },
+  "hit_coin": {
+    "sounds": [
+      "freevisuals:hit_coin"
+    ]
+  },
+  "kill_coin": {
+    "sounds": [
+      "freevisuals:kill_coin"
+    ]
+  },
+  "ui_coin": {
+    "sounds": [
+      "freevisuals:ui_coin"
+    ]
+  },
+  "hit_key": {
+    "sounds": [
+      "freevisuals:hit_key"
+    ]
+  },
+  "kill_key": {
+    "sounds": [
+      "freevisuals:kill_key"
+    ]
+  },
+  "ui_key": {
+    "sounds": [
+      "freevisuals:ui_key"
+    ]
+  },
+  "hit_snap": {
+    "sounds": [
+      "freevisuals:hit_snap"
+    ]
+  },
+  "kill_snap": {
+    "sounds": [
+      "freevisuals:kill_snap"
+    ]
+  },
+  "ui_snap": {
+    "sounds": [
+      "freevisuals:ui_snap"
+    ]
   }
 }

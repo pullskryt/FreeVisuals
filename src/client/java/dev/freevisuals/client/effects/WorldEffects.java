@@ -43,7 +43,7 @@ public final class WorldEffects {
     public static void render(Matrix4fc projection,Matrix4fc view){
         var c=Minecraft.getInstance();var settings=FreeVisualsClient.CONFIG;
         boolean live=settings.enabled("livePet");if(!settings.enabled("cosmeticPet")||petMode!=live){PET_PASS.reset();dev.freevisuals.client.cosmetic.Pets.reset();petMode=live;}
-        boolean lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.current()!=null;if(effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
+        boolean targetEsp=TargetEsp.prepare(c),lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.current()!=null;if(effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet&&!targetEsp)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
         try(var saved=new GlassRenderer.State()){
             if(fbo==0)fbo=glGenFramebuffers();glBindFramebuffer(GL_FRAMEBUFFER,fbo);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color.glId(),0);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,depth.glId(),0);glDrawBuffer(GL_COLOR_ATTACHMENT0);glViewport(0,0,target.width,target.height);
             if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)return;
@@ -63,6 +63,7 @@ public final class WorldEffects {
             if(cosmetics)dev.freevisuals.client.cosmetic.Cosmetics.render(projection,view);
             if(pet)try(var petState=new GlassRenderer.State()){PET_PASS.render(()->dev.freevisuals.client.cosmetic.Pets.render(projection,view));}
             if(lyrics)WorldMusicText.render(projection,view);
+            if(targetEsp)TargetEsp.render(projection,view);
         }
     }
     private static Vector3f relative(Vec3 a,Vec3 camera){return new Vector3f((float)(a.x-camera.x),(float)(a.y-camera.y),(float)(a.z-camera.z));}

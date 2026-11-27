@@ -235,3 +235,19 @@ tasks.register('sodiumCompatibilitySmoke', JavaExec) {
  classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.freevisuals.client.config.SodiumCompatibilitySmoke'
 }
+
+
+tasks.register('alphaNineSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.config.AlphaNineSmoke'
+ args file('../../work').absolutePath
+}
+
+
+tasks.register('alphaNinePreview', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.cosmetic.AlphaNinePreview'
+ args file('../FreeVisuals-alpha9-target-esp.png').absolutePath, file('../../work').absolutePath
+}

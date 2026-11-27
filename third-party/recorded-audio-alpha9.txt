@@ -1,0 +1,18 @@
+Recorded additions for FreeVisuals alpha.9 — all CC0 1.0.
+No synthesized layers. Public preview recordings trimmed, faded, converted to mono 44.1 kHz OGG.
+
+Wood Knock — Mrguff (knuckle against wood)
+https://freesound.org/people/Mrguff/sounds/369710/
+https://cdn.freesound.org/previews/369/369710_2855293-hq.mp3
+Computer Keyboard - single key - type 1.wav — yottasounds
+https://freesound.org/people/yottasounds/sounds/380142/
+https://cdn.freesound.org/previews/380/380142_3249786-hq.mp3
+Finger snap (recording) — banan_
+https://freesound.org/people/banan_/sounds/387082/
+https://cdn.freesound.org/previews/387/387082_7219680-hq.mp3
+Coin Drop — Vinrax (dropping a coin on a table)
+https://opengameart.org/content/coin-drop
+https://opengameart.org/sites/default/files/coin_drop.ogg
+
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Files: hit_{wood,key,snap,coin}.ogg, kill_{wood,key,snap,coin}.ogg, ui_{wood,key,snap,coin}.ogg.

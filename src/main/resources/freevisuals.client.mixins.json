@@ -44,7 +44,8 @@
     "MenuClickSoundMixin",
     "StreamerTextMixin",
     "VisualVitalsMixin",
-    "FakePlayerInteractionMixin"
+    "FakePlayerInteractionMixin",
+    "FreelookPerspectiveMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -65,7 +65,7 @@ public final class HudSystem {
         r.centeredText(String.valueOf(count),x,y,31,18,10,held?accent():TEXT);
         r.centeredText("CPS",x,y+17,31,13,6.5f,MUTED);
     }
-    public static void drawPlaced(GlassRenderer r,Placed widget){r.projection(widget.scale);drawData(r,widget.data,widget.bounds.x()/widget.scale,widget.bounds.y()/widget.scale);}
+    public static void drawPlaced(GlassRenderer r,Placed widget){if(widget.data.element==HudElement.MUSIC)MusicHud.placed(widget);r.projection(widget.scale);drawData(r,widget.data,widget.bounds.x()/widget.scale,widget.bounds.y()/widget.scale);}
     public static float watermarkWidth(GlassRenderer r){return data(r,HudElement.WATERMARK,true).width;}
     public static void watermark(GlassRenderer r,float x,float y){drawData(r,data(r,HudElement.WATERMARK,true),x,y);}
     private static void drawData(GlassRenderer r,Data data,float x,float y){

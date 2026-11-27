@@ -3,9 +3,46 @@ package dev.freevisuals.client.render;
 import dev.freevisuals.client.FreeVisualsClient;
 import dev.freevisuals.client.media.MusicService;
 import java.util.Locale;
+import dev.freevisuals.client.media.MusicTransport;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.input.MouseButtonInfo;
+import org.lwjgl.glfw.GLFW;
 
 public final class MusicHud {
     public static final float WIDTH=342,HEIGHT=160;
+    private static HudSystem.Placed placed;
+    private static long placedAt,drawnAt;
+    private static final float[] hover=new float[3];
+    public static void placed(HudSystem.Placed widget){placed=widget;placedAt=System.nanoTime();}
+    public static int actionAt(float localX,float localY){
+        if(localY<86||localY>=108)return -1;
+        for(int i=0;i<3;i++){float start=WIDTH/2-43+i*31;if(localX>=start&&localX<start+24)return i;}
+        return -1;
+    }
+    public static boolean click(Minecraft c,long window,MouseButtonInfo event,int action){
+        if(action!=GLFW.GLFW_PRESS||event.button()!=GLFW.GLFW_MOUSE_BUTTON_LEFT||!(c.screen instanceof ChatScreen)||c.options.hideGui||c.getWindow().handle()!=window||placed==null||System.nanoTime()-placedAt>250_000_000L||!FreeVisualsClient.CONFIG.enabled("musicPlayer"))return false;
+        double[] px={0},py={0};GLFW.glfwGetCursorPos(window,px,py);
+        float x=(float)(px[0]*c.getWindow().getWidth()/c.getWindow().getScreenWidth()),y=(float)(py[0]*c.getWindow().getHeight()/c.getWindow().getScreenHeight());
+        int index=actionAt((x-placed.bounds().x())/placed.scale(),(y-placed.bounds().y())/placed.scale());
+        if(index<0)return false;
+        if(FreeVisualsClient.MUSIC!=null&&FreeVisualsClient.MUSIC.command(MusicTransport.Command.values()[index]))dev.freevisuals.client.ui.UiSounds.click();
+        return true;
+    }
+    private static void controls(GlassRenderer r,float x,float y,boolean playing){
+        long now=System.nanoTime();float dt=drawnAt==0?.016f:Math.clamp((now-drawnAt)/1e9f,0,.05f);drawnAt=now;
+        var service=FreeVisualsClient.MUSIC;double[] px={0},py={0};var c=Minecraft.getInstance();boolean interactive=c.screen instanceof ChatScreen&&placed!=null;
+        float mx=-1,my=-1;if(interactive){GLFW.glfwGetCursorPos(c.getWindow().handle(),px,py);mx=((float)(px[0]*c.getWindow().getWidth()/c.getWindow().getScreenWidth())-placed.bounds().x())/placed.scale();my=((float)(py[0]*c.getWindow().getHeight()/c.getWindow().getScreenHeight())-placed.bounds().y())/placed.scale();}
+        for(int i=0;i<3;i++){
+            boolean enabled=service!=null&&service.controls().supported(MusicTransport.Command.values()[i]);
+            float bx=x+WIDTH/2-43+i*31,by=y+86;boolean over=interactive&&actionAt(mx,my)==i;
+            hover[i]=Motion.approach(hover[i],over&&enabled?1:0,18,dt);
+            r.glass(bx,by,24,22,9,hover[i]*.65f);int color=enabled?0xFF000000|FreeVisualsClient.CONFIG.accent():0x707E718B;
+            if(i==1&&playing){r.solid(bx+8,by+6,2.5f,10,1,color);r.solid(bx+14,by+6,2.5f,10,1,color);}
+            else if(i==1){r.line(bx+9,by+6,bx+16,by+11,1.5f,color);r.line(bx+16,by+11,bx+9,by+16,1.5f,color);r.line(bx+9,by+6,bx+9,by+16,1.5f,color);}
+            else{float direction=i==0?-1:1,mid=bx+12;for(int j=0;j<2;j++){float cx=mid+direction*(j*5-2);r.line(cx-direction*3,by+7,cx+direction*2,by+11,1.5f,color);r.line(cx+direction*2,by+11,cx-direction*3,by+15,1.5f,color);}}
+        }
+    }
     public static void draw(GlassRenderer r,MusicService.Snapshot track,float x,float y){
         int accent=0xFF000000|FreeVisualsClient.CONFIG.accent();long now=System.nanoTime(),position=track.positionAt(now);
         r.glass(x,y,WIDTH,HEIGHT,24,0);
@@ -19,13 +56,14 @@ public final class MusicHud {
         if(track.duration()>0)r.solid(start,barY,barW*Math.clamp(position/(float)track.duration(),0,1),2,1,accent);
         r.text(track.hasPosition()?time(position):"--:--",start,y+89,8,0xFFDECEE9);
         String total=track.duration()>0?time(track.duration()):"--:--";r.text(total,x+WIDTH-14-r.textWidth(total,8),y+89,8,0xFFDECEE9);
+        controls(r,x,y,track.playing());
         if(track.lyrics().lines().isEmpty()||!track.hasPosition()){
             String status=!track.present()?"Музыка появится здесь":!track.hasPosition()?"Плеер не передаёт позицию":track.status();
             r.centeredText(r.fit(status,WIDTH-32,10),x+16,y+111,WIDTH-32,32,10,0xFFE1CEEF);
         }else{
             var lyrics=track.lyrics();int index=lyrics.indexAt(position);long stamp=index>=0?lyrics.lines().get(index).milliseconds():0;
             float t=Math.clamp((position-stamp)/240f,0,1),ease=t*t*(3-2*t),shift=(1-ease)*17;
-            r.scissor(x+14,y+104,WIDTH-28,51);
+            r.scissor(x+14,y+110,WIDTH-28,51);
             for(int i=Math.max(0,index-1);i<=Math.min(lyrics.lines().size()-1,index+1);i++){
                 float rowY=y+126+(i-index)*17+shift;int alpha=i==index?(int)(145+110*ease):i==index-1?(int)(255-150*ease):100;
                 int color=(alpha<<24)|(i==index?(accent&0xFFFFFF):0xDDCBEA);

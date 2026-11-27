@@ -1,6 +1,6 @@
 # FreeVisuals
 
-Обновление alpha.8: [совместимость с Sodium и готовая сборка](docs/alpha8.md). Предыдущие изменения: [alpha.7](docs/alpha7.md).
+Обновление alpha.9: [поиск, управление музыкой, новые звуки, Target ESP и усиленное размытие паролей](docs/alpha9.md). Совместимость с Sodium сохранена: [alpha.8](docs/alpha8.md).
 
 <p align="center">
   <img src="src/main/resources/assets/freevisuals/icon.png" width="96" height="96" alt="FreeVisuals">
@@ -37,6 +37,7 @@
 
 ### Интерфейс (Liquid Glass)
 
+- **Поиск по всем функциям**: Ctrl+F, названия и скрытые параметры за ПКМ, русский/английский поиск.
 - Меню из **карточек функций**: ЛКМ включает/выключает, ПКМ или кнопка `⋮` открывает панель параметров; длинные блоки прокручиваются отдельно.
 - Разделы: **«Визуальные эффекты»**, **«Визуальные помощники»**, **«Интерфейс»**, **«Кейбинды»**, **«Тема»**, **«Пресеты»**.
 - **Тема**: **Liquid Glass**, **Ios Old** (чёрная заливка, спокойные границы, мягкая тень, IBM Plex Sans SemiBold), **Свой цвет** (RGB / HEX / палитра / Ctrl+V). Акцент применяется ко всему UI и эффектам.
@@ -57,13 +58,14 @@
 - **Motion Blur** (temporal, до отрисовки HUD), **цветокоррекция**, **Fullbright**, **локальное время/погода**, **No Hurt Cam**, **Custom World** (небо/туман/цвет), **Chunk Animator** (только ванильный рендер, без Sodium), **Jump Circles** (кольцо/двойное/руны), **Trails**, **World Particles**, **Item Physics**, **View Model** (масштаб/смещение/вращение обеих рук), **Crosshair**, **Hit Color**, **Hit Particles**, **масштаб предмета в руке**, ванильные hitboxes.
 - **Прозрачность брони**: локальная прозрачность брони на персонажах вплоть до полной невидимости (0–100%); сетка, текстуры и данные не меняются, рендерится та же броня через полупрозрачный пайплайн.
 - **Hit Effects** (кольцо/разлом/осколки) и **Kill Effects** (крылья/нова/осколки) — только после серверного уведомления об уроне/смерти; без уведомления эффект не выдумывается; бюджет геометрии.
-- **Effect Sounds**: наборы Glass / Soft / Arcade из настоящих записей (CC0, атрибуция в JAR), отдельно удар/убийство, громкость/высота/прослушивание; **свои звуки**: импорт OGG/WAV/MP3/MP4 (аудиодорожка), конвертация в фоне, `config/freevisuals/sounds/`; лимиты 64 МБ исходник / 24 МБ PCM. Файлы не заимствованы из других модов.
+- **Effect Sounds**: наборы Glass / Soft / Arcade / дерево / монета / клавиша / щелчок пальцев из настоящих записей (CC0, атрибуция в JAR), отдельно удар/убийство, громкость/высота/прослушивание; **свои звуки**: импорт OGG/WAV/MP3/MP4 (аудиодорожка), конвертация в фоне, `config/freevisuals/sounds/`; лимиты 64 МБ исходник / 24 МБ PCM. Файлы не заимствованы из других модов.
+- **Target ESP** для видимой цели Target HUD: объёмные нити, кристаллы двух размеров, чёрная дыра позади модели; свои цвет, размер и скорость; отсечение по глубине.
 - Новые визуальные эффекты по умолчанию выключены; Freelook доступен сразу.
 
 ### Помощники
 
 - **Zoom**: плавное приближение/возврат, отпускание посреди анимации, длительность 0–600 мс, клавиша **C**, Hold/Toggle, кратность; чувствительность мыши снижается вместе с приближением.
-- **Freelook**: **Left Alt** — камера вокруг себя во время бега, сохранение направления/поворота, восстановление вида, отключение на экране/потере фокуса/смерти/выходе, **F5** сохраняет перспективу. Настройки + кейбинд.
+- **Freelook**: **Left Alt** — камера вокруг себя во время бега, сохранение направления/поворота, восстановление вида без изменения сохранённой перспективы, отключение на экране/потере фокуса/смерти/выходе, **F5** сохраняет перспективу. Настройки + кейбинд.
 - **Sword Swing**: Smooth / Old / Spin / Swipe / Stab + **Sideways** (боковой взмах, наклон/сила/темп); меняется только отрисовка.
 - **Item Recolor**: HEX/RGB, сила, прозрачность; отдельные переключатели для руки/GUI/земли; обычные модели с сохранением текстур; специальные модели (щит/карта/сундук) остаются штатными.
 - **Near HUD**: игроки поблизости — по строке на человека: голова скина, ник, метры и **стрелка направления**; стрелка плавно поворачивается к цели (анимация с Motion) и рисует **motion blur** след при быстром повороте; дистанция и число строк настраиваются.
@@ -85,7 +87,7 @@
 
 ### Music Player, тексты песен, интеграции
 
-- **Music Player** (в «Интерфейс → Элементы оверлея»/редакторе HUD): название, автор, обложка, позиция, состояние; **Windows Media Session / Linux MPRIS** (Linux-адаптер в JAR; на Windows не запускался); выбор системного/воспроизводящего плеера; перетаскивание/масштаб/пресеты; фон.
+- **Music Player** (в «Интерфейс → Элементы оверлея»/редакторе HUD): название, автор, обложка, позиция, состояние; **Windows Media Session / Linux MPRIS** (Linux-адаптер в JAR; на Windows не запускался); выбор системного/воспроизводящего плеера; перетаскивание/масштаб/пресеты; фон. На HUD — предыдущий трек / пауза / следующий (нажимать с открытым чатом), те же команды есть за ПКМ по Music Player; поддержка зависит от системного плеера.
 - **Lyrics**: предыдущая/текущая/следующая строка, плавный переход, пауза/перемотка по позиции; отсутствие позиции/таймкодов обозначается, не выдумывается.
 - **«Текст из LRCLIB»**: название/автор/альбом/длительность в публичный API, кэш 7 дней `config/freevisuals/lyrics-cache/`, можно выключить; локальный приоритет `config/freevisuals/lyrics/Исполнитель - Название.lrc` (`.lrc`, `[offset:...]`, несколько таймкодов, `_` для недопустимых символов); пустые строки — паузы. [LRCLIB API](https://lrclib.net/docs).
 - **In World Music Text**: одна строка в мире перед камерой, фиксация в мире, скрытие за блоками, отдельные настройки; источник — системный плеер + LRCLIB/локальный LRC.
@@ -111,11 +113,11 @@
 ## Установка
 
 1. Установить **Fabric Loader для Minecraft 1.21.11** и **Fabric API для той же версии**. (**Java 21**.)
-2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.8.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
+2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.9.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
 3. **Полностью перезапустить Minecraft** и нажать **правый Shift**. (После замены JAR перезапуск обязателен; конфиг сбрасывать не нужно.)
 4. Опционально: **Simple Voice Chat** (Fabric 1.21.11) и **In-Game Account Switcher** — отдельно, в ту же сборку.
 
-**Скачать.** [Релиз 0.7.0-alpha.8](https://github.com/pullskryt/FreeVisuals/releases/tag/0.7.0-alpha.8): [только FreeVisuals JAR](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.8/freevisuals-0.7.0-alpha.8.jar) или [сборка с модами](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.8/FreeVisuals-0.7.0-alpha.8-Fabric-1.21.11.zip). Архив содержит папку `mods` с FreeVisuals, Fabric API, IAS и Simple Voice Chat, а также инструкцию. Minecraft и Fabric Loader устанавливаются отдельно; для существующей сборки можно скачать только JAR. Кнопка «Скачать» на [сайте](https://pullskryt.github.io/FVsite/) ведёт на новый архив. Исходники — в этом репозитории.
+**Скачать.** [Релиз 0.7.0-alpha.9](https://github.com/pullskryt/FreeVisuals/releases/tag/0.7.0-alpha.9): [только FreeVisuals JAR](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.9/freevisuals-0.7.0-alpha.9.jar) или [сборка с модами](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.9/FreeVisuals-0.7.0-alpha.9-Fabric-1.21.11.zip). Архив содержит папку `mods` с FreeVisuals, Fabric API, IAS и Simple Voice Chat, а также инструкцию. Minecraft и Fabric Loader устанавливаются отдельно; для существующей сборки можно скачать только JAR. Кнопка «Скачать» на [сайте](https://pullskryt.github.io/FVsite/) ведёт на новый архив. Исходники — в этом репозитории.
 
 **Настройки.** `config/freevisuals/config.json`; пресеты: `config/freevisuals/presets/`; свои звуки: `config/freevisuals/sounds/`; тексты: `config/freevisuals/lyrics/`; кэш LRCLIB: `config/freevisuals/lyrics-cache/`.
 
@@ -135,7 +137,7 @@ PowerShell, установленный **JDK 21**:
 .\gradlew.bat build
 ```
 
-JAR: `build/libs/freevisuals-0.7.0-alpha.8.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
+JAR: `build/libs/freevisuals-0.7.0-alpha.9.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
 
 ---
 

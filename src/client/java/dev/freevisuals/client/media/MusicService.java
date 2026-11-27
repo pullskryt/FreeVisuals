@@ -25,6 +25,30 @@ public final class MusicService implements AutoCloseable {
         public long positionAt(long now){return Math.clamp(position+(playing&&hasPosition?Math.max(0,now-sampledAt)/1_000_000:0),0,duration>0?duration:Long.MAX_VALUE);}
         public static Snapshot empty(String status){return new Snapshot("","Music Player","Системный плеер","",0,0,false,false,System.nanoTime(),null,Lyrics.EMPTY,status);}
     }
+    public record Controls(String session,String track,boolean previous,boolean toggle,boolean next){
+        public boolean supported(MusicTransport.Command command){return switch(command){case PREVIOUS->previous;case TOGGLE->toggle;case NEXT->next;};}
+        public static Controls empty(){return new Controls("","",false,false,false);}
+    }
+    private volatile Controls controls=Controls.empty();
+    private volatile String controlStatus="Открой чат, чтобы нажать кнопки плеера";
+    private long lastCommand;
+    public Controls controls(){return controls;}
+    public String controlStatus(){return controlStatus;}
+    public synchronized boolean command(MusicTransport.Command command){
+        var selected=controls;long now=System.nanoTime();
+        if(command==null||closed||!enabled||!snapshot.present()||!selected.track.equals(snapshot.key())||!selected.supported(command)||now-lastCommand<180_000_000L)return false;
+        lastCommand=now;
+        try{worker.execute(()->{
+            if(closed||!enabled||media==null||!selected.track.equals(snapshot.key())||!selected.session.equals(controls.session))return;
+            try{
+                var session=media.getAllSessions().stream().filter(it->selected.session.equals(it.getSessionId())).findFirst().orElse(null);
+                if(session==null){controlStatus="Плеер больше недоступен";return;}
+                boolean accepted=MusicTransport.execute(session.getControls(),command);
+                controlStatus=accepted?"Команда передана системному плееру":"Плеер не поддерживает эту команду";
+                poll();
+            }catch(Throwable error){controlStatus="Не удалось управлять плеером";LoggerFactory.getLogger("FreeVisuals").debug("Media transport unavailable",error);}
+        });return true;}catch(RejectedExecutionException ignored){return false;}
+    }
     private record Assets(String key,Cover cover,Lyrics lyrics,String status) {}
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->daemon(r,"FreeVisuals media"));
     private final ExecutorService files=Executors.newSingleThreadExecutor(r->daemon(r,"FreeVisuals lyrics/artwork"));
@@ -43,15 +67,15 @@ public final class MusicService implements AutoCloseable {
     private void poll(){
         if(closed)return;
         try{
-            if(!enabled){if(media!=null){media.close();media=null;}snapshot=Snapshot.empty("Включи Music Player или In World Music Text");requested="";return;}
+            if(!enabled){controls=Controls.empty();if(media!=null){media.close();media=null;}snapshot=Snapshot.empty("Включи Music Player или In World Music Text");requested="";return;}
             if(media==null){if(System.nanoTime()<retryAt)return;media=SystemMediaFactory.createSystemInterface();warned=false;}
             // Prefer the OS-selected player; if it is paused, prefer a playing session.
             MediaSession session=media.getActiveSession().orElse(null);
             if(session==null||session.getControls().getPlaybackState()!=PlaybackState.PLAYING)
                 session=media.getAllSessions().stream().filter(s->s.getControls().getPlaybackState()==PlaybackState.PLAYING).findFirst().orElse(session);
-            if(session==null){snapshot=Snapshot.empty("Запусти музыку в системном плеере");requested="";return;}
+            if(session==null){controls=Controls.empty();snapshot=Snapshot.empty("Запусти музыку в системном плеере");requested="";return;}
             NowPlaying now=session.getNowPlaying().orElse(null);
-            if(now==null||now.getTitle().orElse("").isBlank()){snapshot=Snapshot.empty("Плеер не передаёт название трека");requested="";return;}
+            if(now==null||now.getTitle().orElse("").isBlank()){controls=Controls.empty();snapshot=Snapshot.empty("Плеер не передаёт название трека");requested="";return;}
             String title=now.getTitle().orElse(""),artist=now.getArtist().orElse("Неизвестный исполнитель"),album=now.getAlbum().orElse("");
             long duration=now.getDuration().orElse(Duration.ZERO).toMillis();String key=trackKey(title,artist,album,duration);
             String artwork=now.getArtwork().orElse("");
@@ -62,9 +86,11 @@ public final class MusicService implements AutoCloseable {
                 files.submit(()->loadAssets(token,key,title,artist,album,duration,artwork,online));
             }
             Assets loaded=assets;boolean matching=loaded.key.equals(key);
+            var transport=session.getControls();
+            controls=new Controls(session.getSessionId(),key,MusicTransport.supported(transport,MusicTransport.Command.PREVIOUS),MusicTransport.supported(transport,MusicTransport.Command.TOGGLE),MusicTransport.supported(transport,MusicTransport.Command.NEXT));
             snapshot=new Snapshot(key,title,artist,session.getApplicationName(),now.getPosition().orElse(Duration.ZERO).toMillis(),duration,now.getPosition().isPresent(),session.getControls().getPlaybackState()==PlaybackState.PLAYING,System.nanoTime(),matching?loaded.cover:null,matching?loaded.lyrics:Lyrics.EMPTY,matching?loaded.status:"Загрузка текста…");
         }catch(Throwable e){
-            snapshot=Snapshot.empty("Системный плеер недоступен");retryAt=System.nanoTime()+TimeUnit.SECONDS.toNanos(15);
+            controls=Controls.empty();snapshot=Snapshot.empty("Системный плеер недоступен");retryAt=System.nanoTime()+TimeUnit.SECONDS.toNanos(15);
             if(!warned){LoggerFactory.getLogger("FreeVisuals").warn("System media unavailable; retrying in background",e);warned=true;}
             if(media!=null)try{media.close();}catch(Throwable ignored){}media=null;
         }
@@ -119,5 +145,5 @@ public final class MusicService implements AutoCloseable {
         BufferedImage image;try(var input=ImageIO.createImageInputStream(new ByteArrayInputStream(data))){var readers=ImageIO.getImageReaders(input);if(!readers.hasNext())return null;var reader=readers.next();try{reader.setInput(input);int w=reader.getWidth(0),h=reader.getHeight(0);if(w<=0||h<=0||(long)w*h>16_000_000)return null;image=reader.read(0);}finally{reader.dispose();}}
         int side=Math.min(256,Math.min(image.getWidth(),image.getHeight()));BufferedImage square=new BufferedImage(side,side,BufferedImage.TYPE_INT_ARGB);var g=square.createGraphics();g.setRenderingHint(RenderingHints.KEY_INTERPOLATION,RenderingHints.VALUE_INTERPOLATION_BICUBIC);int crop=Math.min(image.getWidth(),image.getHeight()),sx=(image.getWidth()-crop)/2,sy=(image.getHeight()-crop)/2;g.drawImage(image,0,0,side,side,sx,sy,sx+crop,sy+crop,null);g.dispose();return new Cover(id,side,side,square.getRGB(0,0,side,side,null,0,side));
     }
-    @Override public void close(){closed=true;enabled=false;files.shutdownNow();worker.execute(()->{if(media!=null)try{media.close();}catch(Throwable ignored){}});worker.shutdown();snapshot=Snapshot.empty("");}
+    @Override public void close(){controls=Controls.empty();closed=true;enabled=false;files.shutdownNow();worker.execute(()->{if(media!=null)try{media.close();}catch(Throwable ignored){}});worker.shutdown();snapshot=Snapshot.empty("");}
 }

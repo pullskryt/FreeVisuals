@@ -79,7 +79,8 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("υ",List.of("fakePlayer")),
         new ConfigKey.Feature("φ",List.of("hitMarker","hitMarkerColor","hitMarkerDuration")),
         new ConfigKey.Feature("χ",List.of("uiClickStyle","uiVolume","uiCloseSound")),
-        new ConfigKey.Feature("ψ",List.of("fakeHealth","fakeDamage","fakeInfiniteTotems"))
+        new ConfigKey.Feature("ψ",List.of("fakeHealth","fakeDamage","fakeInfiniteTotems")),
+        new ConfigKey.Feature("ω",List.of("targetEsp","targetEspStyle","targetEspCrystals","targetEspSize","targetEspSpeed","targetEspOpacity","targetEspThreads","targetEspAccent","targetEspColor"))
     );
     private KeySchemaV1(){}
 }

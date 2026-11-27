@@ -12,8 +12,9 @@ import dev.freevisuals.client.Freelook;
 
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
-    @Inject(method="onButton(JLnet/minecraft/client/input/MouseButtonInfo;I)V",at=@At("HEAD"))
+    @Inject(method="onButton(JLnet/minecraft/client/input/MouseButtonInfo;I)V",at=@At("HEAD"),cancellable=true)
     private void freevisuals$cps(long window,MouseButtonInfo info,int action,CallbackInfo ci){
+        if(dev.freevisuals.client.render.MusicHud.click(Minecraft.getInstance(),window,info,action)){ci.cancel();return;}
         if(action==1)dev.freevisuals.client.render.Clicks.press(info.button());
     }
     @Redirect(method="turnPlayer",at=@At(value="INVOKE",target="Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))

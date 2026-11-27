@@ -41,6 +41,12 @@ public final class GlassScreen extends Screen {
     private boolean replaceMacro,suppressMacroChar;
     private boolean configOpen,replaceConfig=true;
     private String configText="",configStatus="Одна буква — одна функция. Все настройки внутри ключа.";
+    private String search="";
+    private boolean searchFocused,searchSelected;
+    private List<Modules.Section> searchResults=List.of();
+    private float searchX,searchY,searchW;
+    private void search(String value){search=value.codePoints().filter(c->!Character.isISOControl(c)).limit(80).collect(StringBuilder::new,StringBuilder::appendCodePoint,StringBuilder::append).toString();searchResults=search.isBlank()?List.of():ModuleSearch.results(search);scroll=scrollTarget=0;lastPage=System.nanoTime();}
+    private boolean plainMenu(){return selectedModule==null&&editingColor==null&&editingMacro==null&&!saveModal&&!configOpen&&!importOpen&&listening==null&&popup==null;}
     private boolean resizing;
     private double resizeX,resizeY,resizeScale;
     private float visualMenuScale=Float.NaN,scrollTarget,moduleScrollTarget,frameDt=.016f;
@@ -79,7 +85,7 @@ public final class GlassScreen extends Screen {
     private int accent(){return 0xFF000000|settings.accent();}
     private void add(float x,float y,float w,float h,Runnable run){if(clippingContent){float top=Math.max(y,clipTop),bottom=Math.min(y+h,clipBottom);if(bottom<=top)return;y=top;h=bottom-top;}hits.add(new Hit(x,y,w,h,run,null));}
     private boolean hover(float x,float y,float w,float h){return mouseX>=x&&mouseX<=x+w&&mouseY>=y&&mouseY<=y+h;}
-    private void changePage(Catalog.Page next){page=next;scroll=scrollTarget=0;popup=null;listening=null;selectedModule=null;editingColor=null;lastPage=System.nanoTime();if(next.id().equals("presets"))settings.invalidatePresets();}
+    private void changePage(Catalog.Page next){search("");searchFocused=false;page=next;scroll=scrollTarget=0;popup=null;listening=null;selectedModule=null;editingColor=null;lastPage=System.nanoTime();if(next.id().equals("presets"))settings.invalidatePresets();}
     private void commit(){message=FreeVisualsClient.safeSave()?"Настройки сохранены":"Не удалось сохранить настройки";}
     public void drawNative(GlassRenderer r){
         long now=System.nanoTime();float dt=Math.min(.05f,(now-previous)/1e9f);previous=now;frameDt=dt;animate(dt);
@@ -109,10 +115,25 @@ public final class GlassScreen extends Screen {
         float previewY=y+179;r.panel(mainX,previewY,mainW,92,20,0);r.text("ИГРОВОЙ КАДР",mainX+17,previewY+12,7.5f,0xD7F1DFFF);r.solid(mainX+mainW-52,previewY+18,4,4,2,accent());r.text("LIVE",mainX+mainW-42,previewY+12,7.5f,0xD7F1DFFF);
         HudSystem.watermark(r,mainX+16,previewY+30);r.text(r.fit(minecraft.player==null?"Войди в мир для игровых данных":"Живые данные Minecraft",mainW-200,9),mainX+17,previewY+76,9,0xDDE2CEEE);
         button(r,mainX+mainW-168,previewY+62,151,27,"Редактор HUD",()->{listening=null;popup=null;minecraft.setScreen(new HudEditorScreen(this));},2);
-        clipTop=y+284;clipBottom=y+H-73;pageProgress=settings.enabled("animations")?Math.min(1,(now-lastPage)/320_000_000f):1;float shift=(1-pageProgress)*9;
+        searchX=mainX;searchY=y+284;searchW=mainW;
+        float focus=settings.enabled("animations")?Motion.approach(springs.getOrDefault("searchFocus",0f),searchFocused?1:0,18,dt):(searchFocused?1:0);springs.put("searchFocus",focus);
+        r.glass(searchX,searchY,searchW,32,13,.1f+focus*.35f);
+        r.solid(searchX+13,searchY+9,10,10,5,0xDCDDC3EF,1.2f);r.line(searchX+21,searchY+17,searchX+26,searchY+22,1.2f,0xDCDDC3EF);
+        String queryText=search.isEmpty()?"Поиск по всем функциям · Ctrl+F":search;
+        r.scissor(searchX+36,searchY+3,searchW-102,27);
+        if(searchFocused&&searchSelected&&!search.isEmpty())r.solid(searchX+35,searchY+6,Math.min(searchW-103,r.textWidth(search,11)+3),20,4,0x50440000|settings.accent());
+        float overflow=search.isEmpty()?0:Math.max(0,r.textWidth(search,11)-(searchW-111));
+        r.text(queryText,searchX+36-overflow,r.centeredTop(queryText,searchY,32,11),11,search.isEmpty()?0xBDCAB6DC:0xFFF5E9FF);
+        if(searchFocused&&!searchSelected&&(now/500_000_000L)%2==0)r.solid(searchX+37+r.textWidth(search,11)-overflow,searchY+9,1,14,.5f,accent());
+        r.endScissor();
+        if(!search.isBlank())r.centeredText(Integer.toString(searchResults.stream().mapToInt(v->v.modules().size()).sum()),searchX+searchW-60,searchY,25,32,9,0xD9DDC6EF);
+        add(searchX,searchY,searchW-32,32,()->{searchFocused=true;});
+        if(!search.isEmpty())button(r,searchX+searchW-30,searchY+4,25,24,"×",()->{search("");searchSelected=false;searchFocused=true;},-1);
+        clipTop=y+330;clipBottom=y+H-73;pageProgress=settings.enabled("animations")?Math.min(1,(now-lastPage)/320_000_000f):1;float shift=(1-pageProgress)*9;
         r.scissor(mainX-2,clipTop,mainW+4,clipBottom-clipTop);r.opacity(open*(.35f+.65f*pageProgress));clippingContent=true;
         contentBottom=clipTop;
-        if(page.id().equals("binds"))drawBinds(r,mainX,clipTop-scroll+shift,mainW);
+        if(!search.isBlank())drawModules(r,mainX,clipTop-scroll+shift,mainW,dt);
+        else if(page.id().equals("binds"))drawBinds(r,mainX,clipTop-scroll+shift,mainW);
         else if(page.id().equals("presets"))drawPresets(r,mainX,clipTop-scroll+shift,mainW);
         else drawModules(r,mainX,clipTop-scroll+shift,mainW,dt);
         r.endScissor();clippingContent=false;r.opacity(open);
@@ -145,15 +166,17 @@ public final class GlassScreen extends Screen {
             r.solid(gx+18,rowY+rh-1,gw-36,.7f,.3f,0x14FFFFFF);}rowY+=rh;}
     }
     private void addClipped(float bx,float by,float bw,float bh,Runnable action){float top=Math.max(by,clipTop),bottom=Math.min(by+bh,clipBottom);if(bottom>top)add(bx,top,bw,bottom-top,action);}
-    private void openModule(Modules.Module module){if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
+    private void openModule(Modules.Module module){searchFocused=false;if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
     private void drawModules(GlassRenderer r,float bx,float by,float bw,float dt){
         float yy=by,cw=(bw-14)/2;
-        if(page.id().equals("theme")){
+        if(search.isBlank()&&page.id().equals("theme")){
             button(r,bx,yy,154,35,"Liquid Glass",()->{settings.set("uiStyle",0);commit();},5);
             button(r,bx+166,yy,142,35,"Ios Old",()->{settings.set("uiStyle",1);commit();},2);
             button(r,bx+320,yy,151,35,"Свой цвет",()->openColor(Catalog.find("accentColor")),4);yy+=60;
         }
-        for(var section:Modules.forPage(page.id())){
+        var sections=search.isBlank()?Modules.forPage(page.id()):searchResults;
+        if(sections.isEmpty()&&!search.isBlank()){r.centeredText("Ничего не найдено",bx,yy+15,bw,30,14,0xFFF2E6FF);r.centeredText("Попробуй название функции или её настройки",bx,yy+48,bw,24,10,0xCDDCC5EF);}
+        for(var section:sections){
             r.text(section.title(),bx+3,yy+2,8,0xDAD9C6EC);yy+=26;int index=0;
             for(var module:section.modules()){
                 float cx=bx+(index%2)*(cw+14),cy=yy+(index/2)*66;index++;
@@ -179,12 +202,12 @@ public final class GlassScreen extends Screen {
         hits.clear();layer(r,"module");r.solid(x,y,W,H,29,0x50000000);
         var module=selectedModule;var root=module.root();var options=module.options();
         float body=options.isEmpty()?67:options.stream().map(o->o.kind()==Option.Kind.RANGE?56:46).reduce(46,Integer::sum)+8;
-        boolean totem=module.key().equals("totemEffect"),sound=module.key().equals("effectSounds")||totem;float ph=Math.min(630,body+147+(sound?142:0)),pw=442,bx=x+(W-pw)/2,by=y+(H-ph)/2+(1-progress("module"))*18;
+        boolean music=module.key().equals("musicPlayer"),totem=module.key().equals("totemEffect"),sound=module.key().equals("effectSounds")||totem;float ph=Math.min(630,body+147+(sound?142:0)+(music?78:0)),pw=442,bx=x+(W-pw)/2,by=y+(H-ph)/2+(1-progress("module"))*18;
         rect("module",bx,by,pw,ph);r.panel(bx,by,pw,ph,25,.1f);Icons.draw(r,module.icon(),bx+21,by+23,accent());r.heading(root.title(),bx+49,r.centeredTop(root.title(),by+15,32,20),20,0xFFF7EEFF);
         r.text(r.fit(root.hint(),pw-44,10),bx+22,by+51,10,0xDDDDC9ED);
         button(r,bx+pw-52,by+16,32,29,"×",()->{hide("module");popup=null;},-1);
         float oldTop=clipTop,oldBottom=clipBottom,oldContent=contentBottom;boolean oldClipping=clippingContent;
-        clipTop=by+82;clipBottom=by+ph-63-(sound?139:0);clippingContent=true;r.scissor(bx+12,clipTop,pw-24,clipBottom-clipTop);
+        clipTop=by+82;clipBottom=by+ph-63-(sound?139:0)-(music?78:0);clippingContent=true;r.scissor(bx+12,clipTop,pw-24,clipBottom-clipTop);
         if(!options.isEmpty()){
             drawGroup(r,new Catalog.Group("ПАРАМЕТРЫ",options),bx+12,clipTop-moduleScroll,pw-24,dt);
             moduleMaxScroll=Math.max(0,body-(clipBottom-clipTop));moduleScroll=Math.clamp(moduleScroll,0,moduleMaxScroll);moduleScrollTarget=Math.clamp(moduleScrollTarget,0,moduleMaxScroll);
@@ -198,6 +221,13 @@ public final class GlassScreen extends Screen {
             r.text(r.fit("Убийство: "+(settings.customKillName.isEmpty()?"не выбран":settings.customKillName),pw-44,9),bx+22,by+ph-173,9,0xE8DDCAE9);
             button(r,bx+22,by+ph-148,190,29,"Импорт удара",()->openImport(false),-1);button(r,bx+224,by+ph-148,195,29,"Импорт убийства",()->openImport(true),-1);
             button(r,bx+22,by+ph-108,190,29,"Прослушать удар",()->dev.freevisuals.client.effects.EffectSounds.play(false),-1);button(r,bx+224,by+ph-108,195,29,"Прослушать убийство",()->dev.freevisuals.client.effects.EffectSounds.play(true),-1);
+        }
+        if(music){
+            String musicHint=FreeVisualsClient.MUSIC==null?"Системный плеер ещё не готов":FreeVisualsClient.MUSIC.controlStatus();
+            r.text(r.fit(musicHint,pw-44,9),bx+22,by+ph-124,9,0xDDDDC9ED);
+            String[] labels={"Предыдущий","Пауза / играть","Следующий"};
+            for(int i=0;i<3;i++){var command=dev.freevisuals.client.media.MusicTransport.Command.values()[i];button(r,bx+22+i*134,by+ph-103,128,29,labels[i],()->{if(FreeVisualsClient.MUSIC==null||!FreeVisualsClient.MUSIC.command(command))message="Включи Music Player; команда должна поддерживаться плеером";},-1);}
+            r.text("На HUD: открой чат и нажми на стрелку",bx+22,by+ph-65,8.5f,0xC9DDC9ED);
         }
         button(r,bx+22,by+ph-47,126,30,"Сбросить",()->{settings.set(root.key(),root.initial());for(var o:options)settings.set(o.key(),o.initial());commit();},-1);
         if(root.kind()==Option.Kind.TOGGLE)button(r,bx+pw-173,by+ph-47,151,30,settings.enabled(root.key())?"Включено":"Выключено",()->{settings.toggle(root.key());commit();},-1);
@@ -327,6 +357,7 @@ public final class GlassScreen extends Screen {
     }
     boolean clickAt(int button,float mx,float my){
         mouseX=mx;mouseY=my;
+        if(plainMenu()&&!hover(searchX,searchY,searchW,32))searchFocused=false;
         if(!hiding.isEmpty())return true;
         if(button==1){if(importOpen||configOpen)return true;if(selectedModule!=null||editingColor!=null||editingMacro!=null||saveModal)return true;for(var hit:moduleHits)if(hit.contains(mouseX,mouseY)){UiSounds.click();openModule(hit.module);return true;}return true;}
         if(popup!=null&&!saveModal&&(mouseX<popupX-3||mouseX>popupX+112||mouseY<popupY||mouseY>popupY+popup.choices().size()*31+10)){hide("popup");return true;}
@@ -358,7 +389,21 @@ public final class GlassScreen extends Screen {
         if(editingColor!=null){if(key==GLFW.GLFW_KEY_ESCAPE||key==GLFW.GLFW_KEY_ENTER){hide("color");commit();}else if(key==GLFW.GLFW_KEY_A&&(event.modifiers()&GLFW.GLFW_MOD_CONTROL)!=0)replaceHex=true;else if(key==GLFW.GLFW_KEY_V&&(event.modifiers()&GLFW.GLFW_MOD_CONTROL)!=0){String value=minecraft.keyboardHandler.getClipboard().strip().replace("#","");if(value.matches("[0-9A-Fa-f]{6}"))setColor(Integer.parseInt(value,16));}else if(key==GLFW.GLFW_KEY_BACKSPACE){colorHex=replaceHex?"":colorHex.isEmpty()?"":colorHex.substring(0,colorHex.length()-1);replaceHex=false;}return true;}
         if(saveModal){if(key==GLFW.GLFW_KEY_ESCAPE)hide("save");else if(key==GLFW.GLFW_KEY_ENTER)savePreset();else if(key==GLFW.GLFW_KEY_BACKSPACE){if(replaceName)name="";else if(!name.isEmpty())name=name.substring(0,name.length()-1);replaceName=false;}else if(key==GLFW.GLFW_KEY_A&&(event.modifiers()&GLFW.GLFW_MOD_CONTROL)!=0)replaceName=true;return true;}
         if(listening!=null){if(key==GLFW.GLFW_KEY_ESCAPE){listening=null;return true;}if(key==GLFW.GLFW_KEY_DELETE&& !listening.equals("menu"))key=GLFW.GLFW_KEY_UNKNOWN;int code=key;if(settings.conflicts(listening,code)){message="Эта клавиша уже назначена в FreeVisuals";return true;}switch(listening){case"menu"->settings.menuKey=code;case"zoom"->settings.zoomKey=code;case"watermark"->settings.watermarkKey=code;case"freelook"->settings.freelookKey=code;}listening=null;FreeVisualsClient.syncKeys();commit();return true;}
+        if(plainMenu()&&key==GLFW.GLFW_KEY_F&&(event.modifiers()&GLFW.GLFW_MOD_CONTROL)!=0){searchFocused=true;searchSelected=true;return true;}
+        if(plainMenu()&&searchFocused){
+            boolean ctrl=(event.modifiers()&GLFW.GLFW_MOD_CONTROL)!=0;
+            if(key==GLFW.GLFW_KEY_ESCAPE){search("");searchFocused=false;searchSelected=false;return true;}
+            if(key==GLFW.GLFW_KEY_ENTER||key==GLFW.GLFW_KEY_TAB){searchFocused=false;return true;}
+            if(ctrl&&key==GLFW.GLFW_KEY_A)searchSelected=true;
+            else if(ctrl&&key==GLFW.GLFW_KEY_C)minecraft.keyboardHandler.setClipboard(search);
+            else if(ctrl&&key==GLFW.GLFW_KEY_X){minecraft.keyboardHandler.setClipboard(search);search("");searchSelected=false;}
+            else if(ctrl&&key==GLFW.GLFW_KEY_V){search((searchSelected?"":search)+minecraft.keyboardHandler.getClipboard());searchSelected=false;}
+            else if(key==GLFW.GLFW_KEY_BACKSPACE){search(searchSelected||ctrl?"":search.isEmpty()?"":search.substring(0,search.offsetByCodePoints(search.length(),-1)));searchSelected=false;}
+            else if(key==GLFW.GLFW_KEY_DELETE){search("");searchSelected=false;}
+            else if(key==settings.menuKey){onClose();}
+            return true;
+        }
         if(key==settings.menuKey||key==GLFW.GLFW_KEY_ESCAPE){onClose();return true;}return super.keyPressed(event);
     }
-    @Override public boolean charTyped(CharacterEvent event){if(configOpen){if(event.isAllowedChatCharacter()){if(replaceConfig){configText="";replaceConfig=false;}if(configText.length()<ConfigKey.MAX_LENGTH)configText+=event.codepointAsString();}return true;}if(importOpen){if(!importBusy&&event.isAllowedChatCharacter()){if(replaceImport){importPath="";replaceImport=false;}if(importPath.length()<2048)importPath+=event.codepointAsString();}return true;}if(editingMacro!=null){if(suppressMacroChar){suppressMacroChar=false;return true;}if(listening==null&&event.isAllowedChatCharacter()){if(replaceMacro){macroText="";replaceMacro=false;}if(macroText.codePointCount(0,macroText.length())<256)macroText+=event.codepointAsString();}return true;}if(editingColor!=null){String character=event.codepointAsString().toUpperCase(Locale.ROOT);if(character.matches("[0-9A-F]")){if(replaceHex){colorHex="";replaceHex=false;}if(colorHex.length()<6)colorHex+=character;if(colorHex.length()==6)setColor(Integer.parseInt(colorHex,16));}return true;}if(saveModal&&event.isAllowedChatCharacter()){if(replaceName){name="";replaceName=false;}if(name.codePointCount(0,name.length())<28)name+=event.codepointAsString();return true;}return super.charTyped(event);}
+    @Override public boolean charTyped(CharacterEvent event){if(plainMenu()&&searchFocused){if(event.isAllowedChatCharacter()&&!FreeVisualsClient.down(GLFW.GLFW_KEY_LEFT_CONTROL)&&!FreeVisualsClient.down(GLFW.GLFW_KEY_RIGHT_CONTROL)){search((searchSelected?"":search)+event.codepointAsString());searchSelected=false;}return true;}if(configOpen){if(event.isAllowedChatCharacter()){if(replaceConfig){configText="";replaceConfig=false;}if(configText.length()<ConfigKey.MAX_LENGTH)configText+=event.codepointAsString();}return true;}if(importOpen){if(!importBusy&&event.isAllowedChatCharacter()){if(replaceImport){importPath="";replaceImport=false;}if(importPath.length()<2048)importPath+=event.codepointAsString();}return true;}if(editingMacro!=null){if(suppressMacroChar){suppressMacroChar=false;return true;}if(listening==null&&event.isAllowedChatCharacter()){if(replaceMacro){macroText="";replaceMacro=false;}if(macroText.codePointCount(0,macroText.length())<256)macroText+=event.codepointAsString();}return true;}if(editingColor!=null){String character=event.codepointAsString().toUpperCase(Locale.ROOT);if(character.matches("[0-9A-F]")){if(replaceHex){colorHex="";replaceHex=false;}if(colorHex.length()<6)colorHex+=character;if(colorHex.length()==6)setColor(Integer.parseInt(colorHex,16));}return true;}if(saveModal&&event.isAllowedChatCharacter()){if(replaceName){name="";replaceName=false;}if(name.codePointCount(0,name.length())<28)name+=event.codepointAsString();return true;}return super.charTyped(event);}
 }
