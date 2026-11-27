@@ -8,6 +8,15 @@ public final class PetModels {
     public record Model(NativeMesh.Builder body,NativeMesh.Builder face){}
     public static Model make(int type,int color,int accent,int expression){
         var body=new NativeMesh.Builder();var face=new NativeMesh.Builder();
+        if(type==2){
+            int ivory=CosmeticModels.mix(0xFAF5FF,color,.12f);
+            rounded(body,new Vector3f(0,.035f,0),new Vector3f(.225f,.205f,.205f),.085f,ivory,true);
+            for(int sign:new int[]{-1,1}){rounded(body,new Vector3f(sign*.235f,-.01f,0),new Vector3f(.065f,.055f,.09f),.035f,ivory);
+                if(expression==1)stroke(face,sign*.082f-.026f,.052f,sign*.082f+.026f,.052f,.011f,0x40314F);
+                else{rounded(face,new Vector3f(sign*.082f,.055f,-.208f),new Vector3f(.028f,.042f,.012f),.015f,0x33283E);rounded(face,new Vector3f(sign*.082f-.009f,.068f,-.223f),new Vector3f(.008f,.012f,.003f),.004f,0xFFFFFF);}
+                rounded(face,new Vector3f(sign*.142f,-.025f,-.201f),new Vector3f(.026f,.012f,.004f),.008f,CosmeticModels.mix(accent,0xF9B7D0,.5f));}
+            stroke(face,-.027f,-.033f,0,-.052f,.008f,0x40314F);stroke(face,0,-.052f,.027f,-.033f,.008f,0x40314F);return new Model(body,face);
+        }
         rounded(body,new Vector3f(),new Vector3f(.225f),.065f,color);
         if(type==0){
             for(int sign:new int[]{-1,1}){
@@ -54,14 +63,15 @@ public final class PetModels {
     private static void stroke(NativeMesh.Builder b,float x,float y,float x2,float y2,float width,int color){x=-x;x2=-x2;float dx=x2-x,dy=y2-y,len=(float)Math.hypot(dx,dy),sx=-dy/len*width/2,sy=dx/len*width/2;b.quad(new Vector3f(x+sx,y+sy,-.248f),new Vector3f(x2+sx,y2+sy,-.248f),new Vector3f(x2-sx,y2-sy,-.248f),new Vector3f(x-sx,y-sy,-.248f),0xFF000000|color);}
     private static void ear(NativeMesh.Builder b,int sign,int color){Vector3f a=new Vector3f(sign*.07f,.19f,-.13f),d=new Vector3f(sign*.215f,.19f,-.1f),tip=new Vector3f(sign*.18f,.355f,-.04f),back=new Vector3f(sign*.16f,.2f,.1f);triangle(b,a,d,tip,color);triangle(b,a,tip,back,color);triangle(b,d,back,tip,color);}
     private static void triangle(NativeMesh.Builder b,Vector3f a,Vector3f d,Vector3f c,int color){int tint=0xFF000000|color;b.triangle(a,d,c,tint,tint,tint);}
-    private static void rounded(NativeMesh.Builder b,Vector3f center,Vector3f half,float radius,int rgb){
+    static void rounded(NativeMesh.Builder b,Vector3f center,Vector3f half,float radius,int rgb){rounded(b,center,half,radius,rgb,false);}
+    private static void rounded(NativeMesh.Builder b,Vector3f center,Vector3f half,float radius,int rgb,boolean ghost){
         int steps=6;for(int face=0;face<6;face++)for(int y=0;y<steps;y++)for(int x=0;x<steps;x++){
             Vector3f[] p=new Vector3f[4];int[] colors=new int[4];
             for(int i=0;i<4;i++){
                 float u=-1+2f*(x+(i==1||i==2?1:0))/steps,v=-1+2f*(y+(i>=2?1:0))/steps;
                 Vector3f point=switch(face){case 0->new Vector3f(-half.x,u*half.y,v*half.z);case 1->new Vector3f(half.x,u*half.y,v*half.z);case 2->new Vector3f(u*half.x,-half.y,v*half.z);case 3->new Vector3f(u*half.x,half.y,v*half.z);case 4->new Vector3f(u*half.x,v*half.y,-half.z);default->new Vector3f(u*half.x,v*half.y,half.z);};
                 float r=Math.min(radius,Math.min(half.x,Math.min(half.y,half.z))*.95f);Vector3f inner=new Vector3f(Math.clamp(point.x,-half.x+r,half.x-r),Math.clamp(point.y,-half.y+r,half.y-r),Math.clamp(point.z,-half.z+r,half.z-r));
-                Vector3f normal=new Vector3f(point).sub(inner).normalize();p[i]=inner.fma(r,normal).add(center);float shade=.76f+.22f*Math.max(0,normal.dot(new Vector3f(-.35f,.8f,-.5f).normalize()));colors[i]=0xFF000000|(Math.min(255,(int)(((rgb>>16)&255)*shade))<<16)|(Math.min(255,(int)(((rgb>>8)&255)*shade))<<8)|Math.min(255,(int)((rgb&255)*shade));
+                Vector3f normal=new Vector3f(point).sub(inner).normalize();p[i]=inner.fma(r,normal).add(center);if(ghost&&p[i].y<-.07f){float weight=Math.clamp((-.07f-p[i].y)/.1f,0,1);p[i].y-=weight*(.075f+.025f*(float)Math.cos(Math.atan2(p[i].z,p[i].x)*8));}float shade=.76f+.22f*Math.max(0,normal.dot(new Vector3f(-.35f,.8f,-.5f).normalize()));colors[i]=0xFF000000|(Math.min(255,(int)(((rgb>>16)&255)*shade))<<16)|(Math.min(255,(int)(((rgb>>8)&255)*shade))<<8)|Math.min(255,(int)((rgb&255)*shade));
             }
             b.coloredQuad(p[0],p[1],p[2],p[3],colors[0],colors[1],colors[2],colors[3]);
         }

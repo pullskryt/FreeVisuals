@@ -17,10 +17,11 @@ public final class MenuSkin {
     public static boolean enabled(){return FreeVisualsClient.CONFIG!=null&&FreeVisualsClient.CONFIG.enabled("customFrontMenu");}
     public static boolean applies(Screen screen){
         if(VoiceChatSkin.isVoiceScreen(screen))return VoiceChatSkin.applies(screen);
+        if(screen instanceof PresenceSettingsScreen||screen instanceof StreamerSettingsScreen||screen instanceof FakePlayerScreen||screen instanceof ItemPickerScreen)return FreeVisualsClient.CONFIG!=null;
         if(!enabled()||screen==null||screen instanceof GlassScreen||screen instanceof HudEditorScreen||screen instanceof TitleScreen)return false;
         if(screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>||screen instanceof net.minecraft.client.gui.screens.ChatScreen||screen instanceof net.minecraft.client.gui.screens.DeathScreen||screen instanceof net.minecraft.client.gui.screens.PauseScreen)return false;
         // Minecraft class names are remapped in a release JAR; use real types, never package-name strings.
-        return Minecraft.getInstance().level==null||screen instanceof FreeTitleScreen||screen instanceof PresenceSettingsScreen||screen.getClass().getName().startsWith("ru.vidtu.ias.screen.")||screen instanceof net.minecraft.client.gui.screens.options.OptionsScreen||screen instanceof net.minecraft.client.gui.screens.options.OptionsSubScreen||screen instanceof net.minecraft.client.gui.screens.AlertScreen||screen instanceof net.minecraft.client.gui.screens.ConfirmScreen||screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen||screen instanceof net.minecraft.client.gui.screens.ConnectScreen||screen instanceof net.minecraft.client.gui.screens.ProgressScreen;
+        return Minecraft.getInstance().level==null||screen instanceof FreeTitleScreen||screen instanceof PresenceSettingsScreen||screen instanceof StreamerSettingsScreen||screen instanceof FakePlayerScreen||screen instanceof ItemPickerScreen||screen.getClass().getName().startsWith("ru.vidtu.ias.screen.")||screen instanceof net.minecraft.client.gui.screens.options.OptionsScreen||screen instanceof net.minecraft.client.gui.screens.options.OptionsSubScreen||screen instanceof net.minecraft.client.gui.screens.AlertScreen||screen instanceof net.minecraft.client.gui.screens.ConfirmScreen||screen instanceof net.minecraft.client.gui.screens.LevelLoadingScreen||screen instanceof net.minecraft.client.gui.screens.ConnectScreen||screen instanceof net.minecraft.client.gui.screens.ProgressScreen;
     }
     static void enter(Screen screen){long now=System.nanoTime();if(owner!=screen){owner=screen;entered=now;hover.clear();}dt=last==0?.016f:Math.min(.05f,(now-last)/1e9f);last=now;}
     public static float openness(){if(!FreeVisualsClient.CONFIG.enabled("animations"))return 1;float value=LaunchAnimation.ease((System.nanoTime()-entered)/260_000_000f);if(owner instanceof FreeTitleScreen title)value*=title.leaving();return value;}
@@ -48,7 +49,7 @@ public final class MenuSkin {
         r.text(user,w-13-r.textWidth(user,7),h-16,7,0xFFE7DBF6);
     }
     public static boolean widget(AbstractWidget widget,GuiGraphics g,Double slider){
-        var screen=Minecraft.getInstance().screen;if(!applies(screen))return false;
+        var screen=Minecraft.getInstance().screen;if(widget instanceof ItemSlotButton)return false;if(!applies(screen))return false;
         if(VoiceChatSkin.applies(screen)&&slider==null)return false;
         int x=widget.getX(),y=widget.getY(),w=widget.getWidth(),h=widget.getHeight();boolean focused=widget.isHoveredOrFocused()&&widget.active;
         float value=hover.getOrDefault(widget,0f);value=Motion.approach(value,focused?1:0,15,dt);hover.put(widget,value);float glow=value;

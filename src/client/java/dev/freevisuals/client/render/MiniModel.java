@@ -55,7 +55,7 @@ public final class MiniModel {
         }
         // The target uses a top-left projection so its texture has the same UV convention as GUI images.
         r.imageTexture(texture,x+10,y+28,WIDTH-20,178,0);
-        if(s.enabled("modelCaption"))r.centeredText(r.fit(c.player.getName().getString(),WIDTH-20,9),x+10,y+206,WIDTH-20,12,9,0xDDDDC6ED);
+        if(s.enabled("modelCaption"))r.centeredText(r.fit(dev.freevisuals.client.StreamerMode.displayName(c.player.getName().getString()),WIDTH-20,9),x+10,y+206,WIDTH-20,12,9,0xDDDDC6ED);
         if(s.enabled("modelPartCaption")&&hit>0&&impact!=null)r.centeredText(r.fit(impact.part().title,WIDTH-20,8),x+10,y+(s.enabled("modelCaption")?219:207),WIDTH-20,10,8,0xFF000000|s.integer("modelHitColor"));
     }
     private static int shade(ModelImpact.Impact impact,ModelImpact.Part part,float fade,int rgb){if(impact==null||impact.part()!=part||fade<=0)return 0xFFFFFFFF;int color=0xFF000000;float t=.75f*fade;for(int shift:new int[]{16,8,0})color|=(int)(255*(1-t)+((rgb>>shift)&255)*t)<<shift;return color;}

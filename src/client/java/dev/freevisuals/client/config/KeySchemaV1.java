@@ -58,7 +58,28 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("y",List.of("customAccent","accentColor","accent")),
         new ConfigKey.Feature("z",List.of("glow")),
         new ConfigKey.Feature("α",List.of("animations")),
-        new ConfigKey.Feature("β",List.of("magnetic"))
+        new ConfigKey.Feature("β",List.of("magnetic")),
+        new ConfigKey.Feature("γ",List.of("armorTransparency","armorOpacity")),
+        new ConfigKey.Feature("δ",List.of("nearHud","nearRange","nearRows")),
+        new ConfigKey.Feature("ε",List.of("inventoryWatermark")),
+        new ConfigKey.Feature("ζ",List.of("keystrokesCpsLeft","keystrokesCpsRight")),
+        new ConfigKey.Feature("η",List.of("streamerMode")),
+        new ConfigKey.Feature("θ",List.of("roosterHat","roosterSounds","roosterVolume")),
+        new ConfigKey.Feature("ι",List.of("cpsHud")),
+        new ConfigKey.Feature("κ",List.of("optEntityDistance","optEntityRange")),
+        new ConfigKey.Feature("λ",List.of("optParticles")),
+        new ConfigKey.Feature("μ",List.of("optFastClouds")),
+        new ConfigKey.Feature("ν",List.of("optHudRefresh")),
+        new ConfigKey.Feature("ξ",List.of("streamerPasswords","streamerNickname","streamerDiscord")),
+        new ConfigKey.Feature("ο",List.of("selfNameTag")),
+        new ConfigKey.Feature("π",List.of("uiSounds")),
+        new ConfigKey.Feature("ρ",List.of("headHalo","headHorns","headCrown")),
+        new ConfigKey.Feature("σ",List.of("visualVitals")),
+        new ConfigKey.Feature("τ",List.of("totemEffect","totemLife","totemSize","totemSound","totemSoundStyle","totemVolume")),
+        new ConfigKey.Feature("υ",List.of("fakePlayer")),
+        new ConfigKey.Feature("φ",List.of("hitMarker","hitMarkerColor","hitMarkerDuration")),
+        new ConfigKey.Feature("χ",List.of("uiClickStyle","uiVolume","uiCloseSound")),
+        new ConfigKey.Feature("ψ",List.of("fakeHealth","fakeDamage","fakeInfiniteTotems"))
     );
     private KeySchemaV1(){}
 }

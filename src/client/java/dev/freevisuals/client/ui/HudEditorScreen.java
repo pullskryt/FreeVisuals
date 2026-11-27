@@ -16,7 +16,7 @@ public final class HudEditorScreen extends Screen {
     private HudElement selected=HudElement.WATERMARK;
     private List<HudSystem.Placed> widgets=List.of();
     private final List<Button> buttons=new ArrayList<>();
-    private boolean dragging,dirty;
+    private boolean dragging,dirty,closing;private long closeAt;
     private double offsetX,offsetY;
     private long lastChange;
     private String status="Перетаскивай элементы · колесо — масштаб · Alt — без привязки";
@@ -29,10 +29,10 @@ public final class HudEditorScreen extends Screen {
     private float physicalX(double x){return(float)(x*minecraft.getWindow().getWidth()/width);}
     private float physicalY(double y){return(float)(y*minecraft.getWindow().getHeight()/height);}
     private void changed(){dirty=true;lastChange=System.nanoTime();}
-    @Override public void tick(){if(dirty&&System.nanoTime()-lastChange>300_000_000L){dirty=false;if(!FreeVisualsClient.safeSave())status="Не удалось сохранить: подробности в логе";}}
-    @Override public void onClose(){FreeVisualsClient.safeSave();minecraft.setScreen(parent);}
+    @Override public void tick(){if(closing&&System.nanoTime()-closeAt>330_000_000L){FreeVisualsClient.safeSave();minecraft.setScreen(parent);return;}if(dirty&&System.nanoTime()-lastChange>300_000_000L){dirty=false;if(!FreeVisualsClient.safeSave())status="Не удалось сохранить: подробности в логе";}}
+    @Override public void onClose(){FreeVisualsClient.safeSave();ClosingWindows.request(this,parent);}
     public void drawNative(GlassRenderer r){
-        r.begin(1);r.capture((float)settings.value("glassBlur"));widgets=HudSystem.layout(r,true);for(var widget:widgets)HudSystem.drawPlaced(r,widget);
+        r.begin(1);r.capture((float)settings.value("glassBlur"));GlassShards.begin("hud_editor",closing);widgets=HudSystem.layout(r,true);for(var widget:widgets)HudSystem.drawPlaced(r,widget);
         float scale=uiScale(),vw=minecraft.getWindow().getWidth()/scale,vh=minecraft.getWindow().getHeight()/scale;r.projection(scale);
         int accent=0xFF000000|settings.accent();
         for(var widget:widgets){var rect=widget.bounds();boolean active=widget.data().element()==selected;if(active){r.solid(rect.x()/scale-3,rect.y()/scale-3,rect.w()/scale+6,rect.h()/scale+6,12,accent,1.2f);float labelY=rect.y()/scale-22;if(labelY<0)labelY=(rect.y()+rect.h())/scale+6;r.text(widget.data().element().title+" · "+Math.round(settings.placement(selected).scale()*100)+"%",rect.x()/scale+2,labelY,10,0xFFF6E8FF);}}
@@ -49,12 +49,14 @@ public final class HudEditorScreen extends Screen {
             buttons.add(new Button(xx,y+71,chip-6,25,()->{if(selected==element&&enabled)settings.toggle(element.option);else{selected=element;settings.set(element.option,1);}changed();}));
         }
         String tip="Стрелки — 1 px · Shift — 10 px · R — сброс элемента · Esc / R Shift — сохранить и выйти";float tw=r.textWidth(tip,10);r.glass((vw-tw-30)/2,vh-48,tw+30,32,16,0);r.centeredText(tip,(vw-tw-30)/2,vh-48,tw+30,32,10,0xFFEAD9F6);
+            if(closing)GlassShards.finish("hud_editor",0,0,minecraft.getWindow().getWidth(),minecraft.getWindow().getHeight(),(System.nanoTime()-closeAt)/330_000_000f);
     }
+
     private void button(GlassRenderer r,float x,float y,float w,float h,String text,Runnable action){r.glass(x,y,w,h,h/2,0);r.centeredText(text,x,y,w,h,10,0xFFF4E6FF);buttons.add(new Button(x,y,w,h,action));}
     private HudSystem.Placed selectedWidget(){return widgets.stream().filter(w->w.data().element()==selected).findFirst().orElse(null);}
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubled){
         if(event.button()!=0)return false;float px=physicalX(event.x()),py=physicalY(event.y()),scale=uiScale();
-        for(int i=buttons.size()-1;i>=0;i--){var button=buttons.get(i);if(button.contains(px/scale,py/scale)){button.action.run();return true;}}
+        for(int i=buttons.size()-1;i>=0;i--){var button=buttons.get(i);if(button.contains(px/scale,py/scale)){UiSounds.click();button.action.run();return true;}}
         for(int i=widgets.size()-1;i>=0;i--){var widget=widgets.get(i);if(widget.bounds().contains(px,py)){selected=widget.data().element();offsetX=px-widget.bounds().x();offsetY=py-widget.bounds().y();dragging=true;return true;}}
         return true;
     }

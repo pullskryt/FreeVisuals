@@ -25,6 +25,10 @@
     "CameraMixin",
     "ItemTintMixin",
     "GuiItemTintMixin",
+    "EquipmentLayerRendererMixin",
+    "ChatComponentMixin",
+    "PlayerInfoMixin",
+    "EntityRendererMixin",
     "FrontMenuMixin",
     "MenuBackgroundMixin",
     "MenuWidgetMixin",
@@ -33,9 +37,17 @@
     "LoadingOverlayMixin",
     "LevelLoadingMenuMixin",
     "VoiceChatScreenMixin",
-    "VoiceChatGraphicsMixin"
+    "VoiceChatGraphicsMixin",
+    "PasswordInputMixin",
+    "EntityDistanceMixin",
+    "SelfNameTagMixin",
+    "MenuClickSoundMixin",
+    "StreamerTextMixin",
+    "VisualVitalsMixin",
+    "FakePlayerInteractionMixin"
   ],
   "injectors": {
     "defaultRequire": 1
-  }
+  },
+  "plugin": "dev.freevisuals.client.mixin.FreeVisualsMixinPlugin"
 }

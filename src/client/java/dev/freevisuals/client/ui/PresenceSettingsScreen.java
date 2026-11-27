@@ -49,5 +49,6 @@ public final class PresenceSettingsScreen extends Screen {
         super.render(graphics,mx,my,delta);
     }
 
-    @Override public void onClose(){minecraft.setScreen(parent);}
+ @Override public void tick(){ClosingWindows.tick(this);}
+    @Override public void onClose(){ClosingWindows.request(this,parent);}
 }

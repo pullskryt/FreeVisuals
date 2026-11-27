@@ -19,7 +19,7 @@ public final class AvatarAttachments {
     public static void endWorld(){worldPass=false;}
     public static boolean worldPass(){return worldPass;}
     public static Pose current(){return current;}
-    public static boolean enabled(){var s=FreeVisualsClient.CONFIG;return s!=null&&(s.enabled("chinaHat")||s.enabled("cosmeticWings")||s.enabled("cosmeticMantle")||s.enabled("cosmeticHeadpiece"));}
+    public static boolean enabled(){var s=FreeVisualsClient.CONFIG;return s!=null&&(s.enabled("roosterHat")||s.enabled("chinaHat")||s.enabled("cosmeticWings")||s.enabled("cosmeticMantle")||s.enabled("cosmeticHeadpiece"));}
     public static void capture(LivingEntityRenderState state,PoseStack parent,PlayerModel model){
         if(current!=null||!worldPass||!enabled()||!(state instanceof AvatarRenderState avatar))return;
         var c=Minecraft.getInstance();if(c.player==null||avatar.id!=c.player.getId()||avatar.isInvisible||avatar.isSpectator||c.options.getCameraType().isFirstPerson())return;

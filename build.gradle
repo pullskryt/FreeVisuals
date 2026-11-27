@@ -194,3 +194,44 @@ tasks.register('configKeySmoke', JavaExec) {
     mainClass = 'dev.freevisuals.client.config.ConfigKeySmoke'
     args file('../../work').absolutePath
 }
+
+tasks.register('alphaFiveSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.config.AlphaFiveSmoke'
+ args file('../../work').absolutePath
+}
+
+tasks.register('alphaSixPreview', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.cosmetic.AlphaSixPreview'
+ args file('../FreeVisuals-alpha6-models.png').absolutePath, file('../../work').absolutePath
+}
+
+tasks.register('alphaSixChecks', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.AlphaSixChecks'
+}
+
+tasks.register('localVisualsSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.config.LocalVisualsSmoke'
+ args file('../../work').absolutePath
+}
+
+tasks.register('alphaSevenSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.config.AlphaSevenSmoke'
+ args file('../../work').absolutePath
+}
+
+
+tasks.register('sodiumCompatibilitySmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.config.SodiumCompatibilitySmoke'
+}

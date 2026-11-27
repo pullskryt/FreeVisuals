@@ -63,7 +63,7 @@ public final class TargetHud {
         if(!GuiStyles.hudRegion(graphics,"target_hud",x-3,y-3,WIDTH*k+6,HEIGHT*k+6,0,0,r->{
             r.panel(x,y,WIDTH*k,HEIGHT*k,17*k,0);
             r.solid(x+10*k,y+10*k,40*k,40*k,8*k,0x18FFFFFF);
-            r.text(r.fit(player.getName().getString(),191*k,12*k),x+59*k,y+11*k,12*k,0xFFF3E8FD);
+            r.text(r.fit(dev.freevisuals.client.StreamerMode.displayName(player.getName().getString()),191*k,12*k),x+59*k,y+11*k,12*k,0xFFF3E8FD);
             r.text(hp,x+59*k,y+29*k,9*k,0xFFD9CCE9);
             r.solid(x+59*k,y+44*k,191*k,4*k,2*k,0x30FFFFFF);
             r.solid(x+59*k,y+44*k,Math.max(0,191*health)*k,4*k,2*k,accent);

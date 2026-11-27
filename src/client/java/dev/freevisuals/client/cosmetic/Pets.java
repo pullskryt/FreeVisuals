@@ -29,7 +29,8 @@ public final class Pets {
         type=s.integer("petType");color=s.integer("petColor");accent=s.enabled("petAccent")?s.accent():s.integer("petFaceColor");
         if(live&&s.enabled("petSounds")&&!c.isPaused()){
             if(soundAt==0)soundAt=now+4_000_000_000L;
-            if(now>=soundAt){var sound=type==0?(RANDOM.nextBoolean()?net.minecraft.sounds.SoundEvents.CAT_AMBIENT:net.minecraft.sounds.SoundEvents.CAT_PURR):net.minecraft.sounds.SoundEvents.COPPER_GOLEM_SPIN;c.level.playLocalSound(position.x,position.y,position.z,sound,net.minecraft.sounds.SoundSource.NEUTRAL,(float)s.value("petVolume")/100,1,false);soundAt=now+(7+RANDOM.nextInt(8))*1_000_000_000L;}
+            if(now>=soundAt&&type==2){c.player.displayClientMessage(net.minecraft.network.chat.Component.literal("Призрак: Бу!"),true);c.level.playLocalSound(position.x,position.y,position.z,net.minecraft.sounds.SoundEvent.createVariableRangeEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath("freevisuals","ghost_boo")),net.minecraft.sounds.SoundSource.NEUTRAL,(float)s.value("petVolume")/100,1,false);soundAt=now+(12+RANDOM.nextInt(20))*1_000_000_000L;}
+            if(now>=soundAt&&type!=2){var sound=type==0?(RANDOM.nextBoolean()?net.minecraft.sounds.SoundEvents.CAT_AMBIENT:net.minecraft.sounds.SoundEvents.CAT_PURR):net.minecraft.sounds.SoundEvents.COPPER_GOLEM_SPIN;c.level.playLocalSound(position.x,position.y,position.z,sound,net.minecraft.sounds.SoundSource.NEUTRAL,(float)s.value("petVolume")/100,1,false);soundAt=now+(7+RANDOM.nextInt(8))*1_000_000_000L;}
             if(type==1&&WALKER.speed()>.3&&now>=stepAt){c.level.playLocalSound(position.x,position.y,position.z,net.minecraft.sounds.SoundEvents.COPPER_GOLEM_STEP,net.minecraft.sounds.SoundSource.NEUTRAL,(float)s.value("petVolume")/220,1,false);stepAt=now+420_000_000L;}
         }
         int key=Objects.hash(type,color,accent);if(key!=signature){models.clear();signature=key;}
@@ -39,12 +40,12 @@ public final class Pets {
         var c=Minecraft.getInstance();if(position==null||c.player==null)return;var s=FreeVisualsClient.CONFIG;long now=System.nanoTime();double seconds=(now-started)/1e9,motion=s.value("petMotion")/100;Vec3 camera=c.gameRenderer.getMainCamera().position();
         double targetYaw=Math.atan2(position.x-camera.x,position.z-camera.z),dt=lastTime==0?1:Math.clamp((now-lastTime)/1e9,0,.1);lastTime=now;double delta=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));yaw+=delta*(1-Math.exp(-9*dt));
         float size=(float)s.value("petSize")/100;
-        boolean live=s.enabled("livePet");double bob=live?0:Math.sin(seconds*2.3)*.045*motion;float roll=(float)(live?Math.sin(WALKER.phase())*.09*Math.min(1,WALKER.speed())*motion:Math.sin(seconds*1.7)*.055*motion);
+        boolean live=s.enabled("livePet");double bob=live?(type==2?.13+Math.sin(seconds*2.3)*.025:0):Math.sin(seconds*2.3)*.045*motion;float roll=(float)(live?Math.sin(WALKER.phase())*.09*Math.min(1,WALKER.speed())*motion:Math.sin(seconds*1.7)*.055*motion);
         Matrix4f matrix=new Matrix4f(projection).mul(view).translate((float)(position.x-camera.x),(float)(position.y-camera.y+bob),(float)(position.z-camera.z)).rotateY((float)yaw).rotateZ(roll).scale(size);
-        int expression=type==0?(seconds%5.7>5.53?1:0):s.enabled("petExpressions")?(int)(seconds/4)%5:s.integer("petFace");
+        int expression=type!=1?(seconds%5.7>5.53?1:0):s.enabled("petExpressions")?(int)(seconds/4)%5:s.integer("petFace");
         var model=models.computeIfAbsent(expression,i->PetModels.make(type,color,accent,i));
         glEnable(GL_DEPTH_TEST);glDepthFunc(GL_LEQUAL);glDepthMask(true);glDisable(GL_CULL_FACE);glEnable(GL_BLEND);glBlendFuncSeparate(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA,GL_ONE,GL_ONE_MINUS_SRC_ALPHA);
-        body.draw(model.body(),matrix,0);face.draw(model.face(),matrix,0);
+        body.draw(model.body(),matrix,0,1);face.draw(model.face(),matrix,0);
         glDepthMask(false);
     }
     private Pets(){}

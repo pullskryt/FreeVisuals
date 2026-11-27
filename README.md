@@ -1,5 +1,7 @@
 # FreeVisuals
 
+Обновление alpha.8: [совместимость с Sodium и готовая сборка](docs/alpha8.md). Предыдущие изменения: [alpha.7](docs/alpha7.md).
+
 <p align="center">
   <img src="src/main/resources/assets/freevisuals/icon.png" width="96" height="96" alt="FreeVisuals">
 </p>
@@ -46,15 +48,16 @@
 ### HUD и редактор HUD
 
 - Редактор HUD: перетаскивание, колесо для масштаба, привязка к краям/центру (**Alt** отключает), стрелки ±1 px (**Shift**+стрелки ±10 px), **R** сброс элемента, **Ctrl+R** сброс всех, **Esc** назад, **правый Shift** сохранить и закрыть. Нормализованные координаты + якоря сохраняют позицию при смене разрешения.
-- Элементы HUD: **Watermark**, **Keystrokes**, **Coordinates**, **Armor Status** (реальные спрайты брони + прочность), **Potion Status**, **Keybinds**, **Mini Inventory** (27 ячеек, штатный рендер), **Mini Model** (скин, слои, slim/wide, анимация шага, попадание, свой рендер без плащей/брони), **Target HUD** (голова цели, здоровье, руки, броня; луч до блока; скрытая за стеной цель исчезает), **Music Player**, **прочие оверлеи**.
+- Элементы HUD: **Watermark**, **Keystrokes** (WASD + счётчики CPS левой и правой кнопок мыши), **Coordinates**, **Armor Status** (реальные спрайты брони + прочность), **Potion Status**, **Keybinds**, **Mini Inventory** (27 ячеек, штатный рендер), **Mini Model** (скин, слои, slim/wide, анимация шага, попадание, свой рендер без плащей/брони), **Target HUD** (голова цели, здоровье, руки, броня; луч до блока; скрытая за стеной цель исчезает), **Near HUD** (игроки поблизости: голова скина, ник, метры и анимированная стрелка направления), **Music Player**, **прочие оверлеи**.
 - Данные HUD: FPS клиента, ping (`PlayerInfo`), координаты, нажатия WASD, экипировка, эффекты, время сессии; вне мира отсутствующие сетевые данные — `--`; игровых демо-значений нет.
-- **Visual Inventory** / **Visual Hotbar**: оформление инвентаря/хотбара в теме, штатные предметы/слоты/клики/перетаскивание; плавное перемещение выделения; след **motion blur** при включённом Motion Blur. Контейнеры пока не меняются.
+- **Visual Inventory** / **Visual Hotbar**: оформление инвентаря/хотбара в теме, штатные предметы/слоты/клики/перетаскивание; плавное перемещение выделения; след **motion blur** при включённом Motion Blur; **ватермарка инвентаря** — крылья FreeVisuals рядом с кнопкой книги рецептов. Контейнеры пока не меняются.
 
 ### Визуальные эффекты
 
-- **Motion Blur** (temporal, до отрисовки HUD), **цветокоррекция**, **Fullbright**, **локальное время/погода**, **No Hurt Cam**, **Custom World** (небо/туман/цвет), **Chunk Animator**, **Jump Circles** (кольцо/двойное/руны), **Trails**, **World Particles**, **Item Physics**, **View Model** (масштаб/смещение/вращение обеих рук), **Crosshair**, **Hit Color**, **Hit Particles**, **масштаб предмета в руке**, ванильные hitboxes.
+- **Motion Blur** (temporal, до отрисовки HUD), **цветокоррекция**, **Fullbright**, **локальное время/погода**, **No Hurt Cam**, **Custom World** (небо/туман/цвет), **Chunk Animator** (только ванильный рендер, без Sodium), **Jump Circles** (кольцо/двойное/руны), **Trails**, **World Particles**, **Item Physics**, **View Model** (масштаб/смещение/вращение обеих рук), **Crosshair**, **Hit Color**, **Hit Particles**, **масштаб предмета в руке**, ванильные hitboxes.
+- **Прозрачность брони**: локальная прозрачность брони на персонажах вплоть до полной невидимости (0–100%); сетка, текстуры и данные не меняются, рендерится та же броня через полупрозрачный пайплайн.
 - **Hit Effects** (кольцо/разлом/осколки) и **Kill Effects** (крылья/нова/осколки) — только после серверного уведомления об уроне/смерти; без уведомления эффект не выдумывается; бюджет геометрии.
-- **Effect Sounds**: синтезированные OGG-наборы Glass / Soft / Arcade, отдельно удар/убийство, громкость/высота/прослушивание; **свои звуки**: импорт OGG/WAV/MP3/MP4 (аудиодорожка), конвертация в фоне, `config/freevisuals/sounds/`; лимиты 64 МБ исходник / 24 МБ PCM. Файлы не заимствованы из других модов.
+- **Effect Sounds**: наборы Glass / Soft / Arcade из настоящих записей (CC0, атрибуция в JAR), отдельно удар/убийство, громкость/высота/прослушивание; **свои звуки**: импорт OGG/WAV/MP3/MP4 (аудиодорожка), конвертация в фоне, `config/freevisuals/sounds/`; лимиты 64 МБ исходник / 24 МБ PCM. Файлы не заимствованы из других модов.
 - Новые визуальные эффекты по умолчанию выключены; Freelook доступен сразу.
 
 ### Помощники
@@ -63,6 +66,8 @@
 - **Freelook**: **Left Alt** — камера вокруг себя во время бега, сохранение направления/поворота, восстановление вида, отключение на экране/потере фокуса/смерти/выходе, **F5** сохраняет перспективу. Настройки + кейбинд.
 - **Sword Swing**: Smooth / Old / Spin / Swipe / Stab + **Sideways** (боковой взмах, наклон/сила/темп); меняется только отрисовка.
 - **Item Recolor**: HEX/RGB, сила, прозрачность; отдельные переключатели для руки/GUI/земли; обычные модели с сохранением текстур; специальные модели (щит/карта/сундук) остаются штатными.
+- **Near HUD**: игроки поблизости — по строке на человека: голова скина, ник, метры и **стрелка направления**; стрелка плавно поворачивается к цели (анимация с Motion) и рисует **motion blur** след при быстром повороте; дистанция и число строк настраиваются.
+- **Streamer Mode**: свой кастомный ник **только у себя** — чат, таб-лист, неймтеги и элементы HUD показывают замену, настоящий ник не уходит с клиента; пароли после `/login` и `/register` (и `/reg`) маскируются в чате сплошной полосой. Настройка ника — ПКМ по карточке.
 - **Aspect Ratio**: 4:3, 16:10, 1:1, 16:9, Custom; меняет проекцию мира и предметов, меню/HUD не трогает.
 - **Uncapped FPS**: снимает лимит кадров + отключает VSync при включении, возвращает прежние значения при отключении (если пользователь не менял); качество/дальность не снижаются. По умолчанию включено.
 - Производительность HUD: текстуры под размер области, один захват + размытие кадра, ограниченный луч поиска цели, кэширование косметических мешей.
@@ -106,11 +111,11 @@
 ## Установка
 
 1. Установить **Fabric Loader для Minecraft 1.21.11** и **Fabric API для той же версии**. (**Java 21**.)
-2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.3.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
+2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.8.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
 3. **Полностью перезапустить Minecraft** и нажать **правый Shift**. (После замены JAR перезапуск обязателен; конфиг сбрасывать не нужно.)
 4. Опционально: **Simple Voice Chat** (Fabric 1.21.11) и **In-Game Account Switcher** — отдельно, в ту же сборку.
 
-**Скачать.** Готовая сборка публикуется в **GitHub Releases** репозитория `FreeVisuals` (вид `freevisuals-0.7.0-alpha.3.jar`). Кнопка «Скачать» на сайте ведёт именно туда. Исходники — в этом репозитории.
+**Скачать.** [Релиз 0.7.0-alpha.8](https://github.com/pullskryt/FreeVisuals/releases/tag/0.7.0-alpha.8): [только FreeVisuals JAR](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.8/freevisuals-0.7.0-alpha.8.jar) или [сборка с модами](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.8/FreeVisuals-0.7.0-alpha.8-Fabric-1.21.11.zip). Архив содержит папку `mods` с FreeVisuals, Fabric API, IAS и Simple Voice Chat, а также инструкцию. Minecraft и Fabric Loader устанавливаются отдельно; для существующей сборки можно скачать только JAR. Кнопка «Скачать» на [сайте](https://pullskryt.github.io/FVsite/) ведёт на новый архив. Исходники — в этом репозитории.
 
 **Настройки.** `config/freevisuals/config.json`; пресеты: `config/freevisuals/presets/`; свои звуки: `config/freevisuals/sounds/`; тексты: `config/freevisuals/lyrics/`; кэш LRCLIB: `config/freevisuals/lyrics-cache/`.
 
@@ -130,7 +135,7 @@ PowerShell, установленный **JDK 21**:
 .\gradlew.bat build
 ```
 
-JAR: `build/libs/freevisuals-0.7.0-alpha.3.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
+JAR: `build/libs/freevisuals-0.7.0-alpha.8.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
 
 ---
 
@@ -149,7 +154,7 @@ JAR: `build/libs/freevisuals-0.7.0-alpha.3.jar`. `-sources.jar` — исходн
 
 ## Лицензия
 
-FreeVisuals позиционируется как **опенсорс**, но **в репозитории нет файла `LICENSE`** — лицензию нужно добавить отдельно. Сторонние компоненты имеют свои лицензии и **не перелицензируются**: **JLayer 1.0.1 (LGPL-2.1)**, **JCodec 0.2.5 (BSD)**, **Java Media Interface 3.0.0 (Apache-2.0)**, **dbus-java 4.3.1 (MIT)**, **IBM Plex Sans/Mono (OFL)**, см. `META-INF/licenses/`, `src/main/resources/assets/freevisuals/fonts/OFL.txt`, `third-party/`, `libs/`. **Simple Voice Chat и IAS не входят в состав.** Minecraft Sound Attributions: <https://www.minecraft.net/nb-no/attribution/sound>.
+FreeVisuals позиционируется как **опенсорс**, но **в репозитории нет файла `LICENSE`** — лицензию нужно добавить отдельно. Сторонние компоненты имеют свои лицензии и **не перелицензируются**: **JLayer 1.0.1 (LGPL-2.1)**, **JCodec 0.2.5 (BSD)**, **Java Media Interface 3.0.0 (Apache-2.0)**, **dbus-java 4.3.1 (MIT)**, **IBM Plex Sans/Mono (OFL)**, см. `META-INF/licenses/`, `src/main/resources/assets/freevisuals/fonts/OFL.txt`, `third-party/`, `libs/`. **В JAR FreeVisuals Simple Voice Chat и IAS не включены; в готовом архиве сборки они лежат отдельными JAR со своими лицензиями.** Minecraft Sound Attributions: <https://www.minecraft.net/nb-no/attribution/sound>.
 
 ---
 

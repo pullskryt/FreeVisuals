@@ -27,12 +27,14 @@ public final class HudSystem {
     public static Data data(GlassRenderer r,HudElement e,boolean editor){
         var c=Minecraft.getInstance();var s=FreeVisualsClient.CONFIG;List<Row> rows=new ArrayList<>();
         switch(e){
+            case CPS->{return new Data(e,66,31,List.of());}
             case TARGET->{if(!editor)return null;return TargetHud.available(true)?new Data(e,TargetHud.WIDTH,TargetHud.HEIGHT,List.of()):null;}
+            case NEAR->{if(!editor)return null;int nearRows=Math.max(1,s.integer("nearRows"));return new Data(e,NearHud.WIDTH,NearHud.height(nearRows),List.of());}
             case MINI_INVENTORY->{return new Data(e,184,GuiStyles.inventoryHudHeight(),List.of());}
             case MINI_MODEL->{return new Data(e,MiniModel.WIDTH,MiniModel.HEIGHT,List.of());}
             case MUSIC->{return new Data(e,MusicHud.WIDTH,MusicHud.HEIGHT,List.of());}
             case WATERMARK->{rows.add(new Row("FreeVisuals",tail(),false));return new Data(e,r.textWidth("FreeVisuals"+rows.getFirst().value,12)+32+(s.enabled("logo")?29:0),43,rows);}
-            case KEYSTROKES->{for(var key:new net.minecraft.client.KeyMapping[]{c.options.keyUp,c.options.keyLeft,c.options.keyDown,c.options.keyRight})rows.add(new Row(GlassScreen.keyName(KeyBindingHelper.getBoundKeyOf(key).getValue()),"",key.isDown()));return new Data(e,101,66,rows);}
+            case KEYSTROKES->{for(var key:new net.minecraft.client.KeyMapping[]{c.options.keyUp,c.options.keyLeft,c.options.keyDown,c.options.keyRight})rows.add(new Row(GlassScreen.keyName(KeyBindingHelper.getBoundKeyOf(key).getValue()),"",key.isDown()));return new Data(e,101,66+(s.enabled("keystrokesCpsLeft")||s.enabled("keystrokesCpsRight")?35:0),rows);}
             case COORDINATES->{String value=c.player==null?"X --   Y --   Z --":String.format(Locale.ROOT,"X %d   Y %d   Z %d",(int)Math.floor(c.player.getX()),(int)Math.floor(c.player.getY()),(int)Math.floor(c.player.getZ()));rows.add(new Row(value,"",false));return new Data(e,r.textWidth(value,12)+28,36,rows);}
             case ARMOR->{if(c.player!=null)for(var slot:new EquipmentSlot[]{EquipmentSlot.HEAD,EquipmentSlot.CHEST,EquipmentSlot.LEGS,EquipmentSlot.FEET}){var stack=c.player.getItemBySlot(slot);if(stack.isEmpty())continue;String value=stack.isDamageableItem()?Math.round((1-stack.getDamageValue()/(double)stack.getMaxDamage())*100)+"%":"--";rows.add(new Row(stack.getHoverName().getString(),value,false,stack.copy()));}if(rows.isEmpty()){if(!editor)return null;rows.add(new Row("Нет экипировки","",false));}}
             case POTIONS->{if(c.player!=null)for(var effect:c.player.getActiveEffects()){int seconds=effect.getDuration()/20;String name=effect.getEffect().value().getDisplayName().getString()+(effect.getAmplifier()>0?" "+(effect.getAmplifier()+1):"");rows.add(new Row(name,effect.getDuration()<0?"∞":duration(seconds),false));}if(rows.isEmpty()){if(!editor)return null;rows.add(new Row("Нет активных эффектов","",false));}}
@@ -54,19 +56,33 @@ public final class HudSystem {
     }
     public static void draw(GlassRenderer r){
         for(var widget:layout(r,false))drawPlaced(r,widget);
-        var c=Minecraft.getInstance();if(FreeVisualsClient.CONFIG.enabled("crosshair")&&c.screen==null&&c.options.getCameraType().isFirstPerson()){
+        var c=Minecraft.getInstance();if((FreeVisualsClient.CONFIG.enabled("crosshair")||HitMarker.visible())&&c.screen==null&&c.options.getCameraType().isFirstPerson()){
             float scale=density();r.projection(scale);Crosshair.draw(r,c.getWindow().getWidth()/scale/2,c.getWindow().getHeight()/scale/2);
         }
+    }
+    private static void cpsBox(GlassRenderer r,float x,float y,int count,boolean held){
+        r.glass(x,y,31,31,8,held?.55f:0);
+        r.centeredText(String.valueOf(count),x,y,31,18,10,held?accent():TEXT);
+        r.centeredText("CPS",x,y+17,31,13,6.5f,MUTED);
     }
     public static void drawPlaced(GlassRenderer r,Placed widget){r.projection(widget.scale);drawData(r,widget.data,widget.bounds.x()/widget.scale,widget.bounds.y()/widget.scale);}
     public static float watermarkWidth(GlassRenderer r){return data(r,HudElement.WATERMARK,true).width;}
     public static void watermark(GlassRenderer r,float x,float y){drawData(r,data(r,HudElement.WATERMARK,true),x,y);}
     private static void drawData(GlassRenderer r,Data data,float x,float y){
-        if(data.element==HudElement.MINI_INVENTORY||data.element==HudElement.TARGET)return;
+        if(data.element==HudElement.MINI_INVENTORY||data.element==HudElement.TARGET||data.element==HudElement.NEAR)return;
         if(data.element==HudElement.MINI_MODEL){MiniModel.draw(r,x,y);return;}
         if(data.element==HudElement.MUSIC){MusicHud.draw(r,FreeVisualsClient.MUSIC==null?dev.freevisuals.client.media.MusicService.Snapshot.empty("Запусти музыку в системном плеере"):FreeVisualsClient.MUSIC.snapshot(),x,y);return;}
         var s=FreeVisualsClient.CONFIG;float w=data.width,h=data.height;
-        if(data.element==HudElement.KEYSTROKES){for(int i=0;i<4;i++){Row row=data.rows.get(i);float bx=x+(i==0?35:(i-1)*35),by=y+(i==0?0:35);r.glass(bx,by,31,31,8,row.active?.55f:0);r.centeredText(r.fit(row.label,25,10),bx,by,31,31,10,row.active?accent():TEXT);}return;}
+        if(data.element==HudElement.CPS){var client=Minecraft.getInstance();cpsBox(r,x,y,Clicks.count(true),client.mouseHandler.isLeftPressed());cpsBox(r,x+35,y,Clicks.count(false),client.mouseHandler.isRightPressed());return;}
+        if(data.element==HudElement.KEYSTROKES){
+            for(int i=0;i<4;i++){Row row=data.rows.get(i);float bx=x+(i==0?35:(i-1)*35),by=y+(i==0?0:35);r.glass(bx,by,31,31,8,row.active?.55f:0);r.centeredText(r.fit(row.label,25,10),bx,by,31,31,10,row.active?accent():TEXT);}
+            boolean left=s.enabled("keystrokesCpsLeft"),right=s.enabled("keystrokesCpsRight");
+            var client=Minecraft.getInstance();
+            if(left&&right){cpsBox(r,x+17,y+70,Clicks.count(true),client.mouseHandler.isLeftPressed());cpsBox(r,x+52,y+70,Clicks.count(false),client.mouseHandler.isRightPressed());}
+            else if(left)cpsBox(r,x+35,y+70,Clicks.count(true),client.mouseHandler.isLeftPressed());
+            else if(right)cpsBox(r,x+35,y+70,Clicks.count(false),client.mouseHandler.isRightPressed());
+            return;}
+
         r.glass(x,y,w,h,Math.min((float)s.value("radius"),h/2),0);
         if(data.element==HudElement.WATERMARK){float tx=x+16;if(s.enabled("logo")){Icons.wings(r,tx,y+(h-13)/2,23,accent());tx+=29;}float top=r.centeredTop("FreeVisuals"+data.rows.getFirst().value,y,h,12);r.text("FreeVisuals",tx,top,12,accent(),true);r.text(data.rows.getFirst().value,tx+r.textWidth("FreeVisuals",12),top,12,TEXT);return;}
         if(data.element==HudElement.COORDINATES){r.centeredText(data.rows.getFirst().label,x,y,w,h,12,TEXT);return;}

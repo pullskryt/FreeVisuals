@@ -48,7 +48,7 @@ public final class ConfigKey {
                 settings.addProperty(option.key(),option.validate(number));
             }
         }
-        if(metadata==null||seen.size()!=features.size()+1)throw new IllegalArgumentException("В ключе не хватает параметров");
+        if(metadata==null||schema().subList(0,54).stream().anyMatch(f->!seen.contains(f.letter())))throw new IllegalArgumentException("В ключе не хватает параметров");
         metadata.add("settings",settings);return metadata;
     }
     private static JsonObject metadata(String data){

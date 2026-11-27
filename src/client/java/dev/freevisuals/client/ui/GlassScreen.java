@@ -46,13 +46,16 @@ public final class GlassScreen extends Screen {
     private float visualMenuScale=Float.NaN,scrollTarget,moduleScrollTarget,frameDt=.016f;
     private final Map<String,Float> transitions=new HashMap<>();
     private final Set<String> hiding=new HashSet<>();
+    private boolean importTotem;
     private boolean importOpen,importKill,importBusy,replaceImport;
     private volatile boolean fileDialogOpen;
     private String importPath="",importStatus="OGG / WAV / MP3 / MP4 · можно перетащить файл";
     private int importSequence;
     private java.util.concurrent.Future<?> importTask;
     private float progress(String layer){return transitions.getOrDefault(layer,0f);}
-    private void hide(String layer){hiding.add(layer);dragging=null;}
+    private void hide(String layer){float[] rect=layerRects.get(layer);if(rect!=null)ClosingWindows.shatter(rect[0]*scale,rect[1]*scale,rect[2]*scale,rect[3]*scale);dragging=null;switch(layer){case "module"->selectedModule=null;case "color"->editingColor=null;case "macro"->{editingMacro=null;listening=null;}case "save"->saveModal=false;case "popup"->popup=null;case "import"->importOpen=false;case "config"->configOpen=false;}transitions.remove(layer);hiding.remove(layer);}
+    private final Map<String,float[]> layerRects=new HashMap<>();
+    private void rect(String key,float x,float y,float width,float height){layerRects.put(key,new float[]{x,y,width,height});}
     private void animate(float dt){
         for(String layer:List.of("module","color","macro","save","popup","import","config")){
             boolean active=switch(layer){case"module"->selectedModule!=null;case"color"->editingColor!=null;case"macro"->editingMacro!=null;case"save"->saveModal;case"import"->importOpen;case"config"->configOpen;default->popup!=null;};
@@ -62,7 +65,7 @@ public final class GlassScreen extends Screen {
             if(target==0&&value<.015f){switch(layer){case"module"->selectedModule=null;case"color"->editingColor=null;case"macro"->{editingMacro=null;listening=null;}case"save"->saveModal=false;case"popup"->popup=null;case"import"->importOpen=false;case"config"->configOpen=false;}transitions.remove(layer);hiding.remove(layer);}
         }
     }
-    private void layer(GlassRenderer r,String name){r.opacity(open*progress(name));}
+    private void layer(GlassRenderer r,String name){GlassShards.begin(name,hiding.contains(name));r.opacity(open*progress(name));}
     private record ModuleHit(float x,float y,float w,float h,Modules.Module module){boolean contains(float mx,float my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}}
     private record Hit(float x,float y,float w,float h,Runnable click,DoubleConsumer drag) {
         boolean contains(float mx,float my){return mx>=x&&mx<=x+w&&my>=y&&my<=y+h;}
@@ -72,7 +75,7 @@ public final class GlassScreen extends Screen {
     @Override public void renderBackground(GuiGraphics g,int mx,int my,float delta){}
     @Override public void render(GuiGraphics g,int mx,int my,float delta){if(minecraft.level==null)renderPanorama(g,delta);}
     @Override public void tick(){if(closing&&System.nanoTime()-closingAt>330_000_000L){FreeVisualsClient.safeSave();minecraft.setScreen(parent);}}
-    @Override public void onClose(){if(configOpen){hide("config");return;}if(importOpen){cancelImport();return;}if(editingColor!=null){hide("color");commit();return;}if(popup!=null){hide("popup");return;}if(listening!=null){listening=null;return;}if(editingMacro!=null){hide("macro");return;}if(selectedModule!=null){hide("module");return;}if(saveModal){hide("save");return;}if(closing)return;closing=true;closingAt=System.nanoTime();}
+    @Override public void onClose(){if(configOpen){hide("config");return;}if(importOpen){cancelImport();return;}if(editingColor!=null){hide("color");commit();return;}if(popup!=null){hide("popup");return;}if(listening!=null){listening=null;return;}if(editingMacro!=null){hide("macro");return;}if(selectedModule!=null){hide("module");return;}if(saveModal){hide("save");return;}if(closing)return;FreeVisualsClient.safeSave();ClosingWindows.request(this,parent,x*scale,y*scale,W*scale,H*scale);}
     private int accent(){return 0xFF000000|settings.accent();}
     private void add(float x,float y,float w,float h,Runnable run){if(clippingContent){float top=Math.max(y,clipTop),bottom=Math.min(y+h,clipBottom);if(bottom<=top)return;y=top;h=bottom-top;}hits.add(new Hit(x,y,w,h,run,null));}
     private boolean hover(float x,float y,float w,float h){return mouseX>=x&&mouseX<=x+w&&mouseY>=y&&mouseY<=y+h;}
@@ -85,9 +88,9 @@ public final class GlassScreen extends Screen {
         scale=baseScale()*visualMenuScale/100;
         scroll=settings.enabled("animations")?Motion.approach(scroll,scrollTarget,18,dt):scrollTarget;moduleScroll=settings.enabled("animations")?Motion.approach(moduleScroll,moduleScrollTarget,20,dt):moduleScrollTarget;
         double[] px={0},py={0};GLFW.glfwGetCursorPos(minecraft.getWindow().handle(),px,py);mouseX=(float)(px[0]*minecraft.getWindow().getWidth()/minecraft.getWindow().getScreenWidth()/scale);mouseY=(float)(py[0]*minecraft.getWindow().getHeight()/minecraft.getWindow().getScreenHeight()/scale);
-        float target=closing?0:1;open+= (target-open)*Math.min(1,dt*(closing?15:11));if(!settings.enabled("animations"))open=target;
+        float target=1;if(!closing)open+= (target-open)*Math.min(1,dt*(closing?15:11));if(!settings.enabled("animations"))open=target;
         float ease=1-(float)Math.pow(1-open,3);x=(minecraft.getWindow().getWidth()/scale-W)/2;y=(minecraft.getWindow().getHeight()/scale-H)/2+(1-ease)*130;
-        hits.clear();moduleHits.clear();r.begin(scale);r.capture((float)settings.value("glassBlur"));r.opacity(open);r.window(x,y,W,H,29);
+        hits.clear();moduleHits.clear();r.begin(scale);r.capture((float)settings.value("glassBlur"));r.opacity(open);GlassShards.prune();GlassShards.begin("menu",closing);r.window(x,y,W,H,29);
         r.solid(x,y+64,W,1,.5f,0x24FFFFFF);r.solid(x+SIDE,y+65,1,H-65,.5f,0x18FFFFFF);
         Icons.wings(r,x+26,y+24,27,accent());r.heading("FreeVisuals",x+63,r.centeredTop("FreeVisuals",y,64,20),20,0xFFF6EFFF);r.text("0.7 ALPHA",x+63+r.headingWidth("FreeVisuals",20)+12,r.centeredTop("0.7 ALPHA",y,64,9),9,0xC9EADCF5);r.text("MINECRAFT 1.21.11 / FABRIC",x+388,y+25,8,0xCFE4D4F1);
         button(r,x+W-242,y+17,127,31,settings.profile,()->changePage(Catalog.PAGES.get(5)),5);
@@ -115,13 +118,14 @@ public final class GlassScreen extends Screen {
         r.endScissor();clippingContent=false;r.opacity(open);
         r.solid(mainX,y+H-62,mainW,1,.5f,0x16FFFFFF);r.solid(mainX,y+H-38,4,4,2,accent());r.text(r.fit(message,mainW-220,10),mainX+12,y+H-46,10,0xFFE5D2F2);
         button(r,x+W-205,y+H-54,181,36,"Сохранить пресет",()->{saveModal=true;renaming=null;name=settings.profile.equals("FreeVisuals")?"Мой FreeVisuals":settings.profile;replaceName=true;},6);
-        if(selectedModule!=null)drawModulePanel(r,dt);
-        if(popup!=null)drawPopup(r);
-        if(editingColor!=null)drawColorPicker(r);
-        if(editingMacro!=null)drawMacroModal(r);
-        if(saveModal)drawSaveModal(r);
-        if(importOpen)drawImport(r);
-        if(configOpen)drawConfigKey(r);
+        if(selectedModule!=null){drawModulePanel(r,dt);if(hiding.contains("module"))GlassShards.finish("module",x*scale,y*scale,W*scale,H*scale,1-progress("module"));}
+        if(popup!=null){drawPopup(r);if(hiding.contains("popup"))GlassShards.finish("popup",x*scale,y*scale,W*scale,H*scale,1-progress("popup"));}
+        if(editingColor!=null){drawColorPicker(r);if(hiding.contains("color"))GlassShards.finish("color",x*scale,y*scale,W*scale,H*scale,1-progress("color"));}
+        if(editingMacro!=null){drawMacroModal(r);if(hiding.contains("macro"))GlassShards.finish("macro",x*scale,y*scale,W*scale,H*scale,1-progress("macro"));}
+        if(saveModal){drawSaveModal(r);if(hiding.contains("save"))GlassShards.finish("save",x*scale,y*scale,W*scale,H*scale,1-progress("save"));}
+        if(importOpen){drawImport(r);if(hiding.contains("import"))GlassShards.finish("import",x*scale,y*scale,W*scale,H*scale,1-progress("import"));}
+        if(configOpen){drawConfigKey(r);if(hiding.contains("config"))GlassShards.finish("config",x*scale,y*scale,W*scale,H*scale,1-progress("config"));}
+        if(closing)GlassShards.finish("menu",x*scale,y*scale,W*scale,H*scale,(System.nanoTime()-closingAt)/330_000_000f);
         if(System.getProperty("freevisuals.test.capture")!=null&&++screenshotFrames==80)NativeSmoke.captureAndStop(minecraft);
     }
     private void button(GlassRenderer r,float bx,float by,float bw,float bh,String text,Runnable click,int icon){
@@ -141,7 +145,7 @@ public final class GlassScreen extends Screen {
             r.solid(gx+18,rowY+rh-1,gw-36,.7f,.3f,0x14FFFFFF);}rowY+=rh;}
     }
     private void addClipped(float bx,float by,float bw,float bh,Runnable action){float top=Math.max(by,clipTop),bottom=Math.min(by+bh,clipBottom);if(bottom>top)add(bx,top,bw,bottom-top,action);}
-    private void openModule(Modules.Module module){if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
+    private void openModule(Modules.Module module){if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
     private void drawModules(GlassRenderer r,float bx,float by,float bw,float dt){
         float yy=by,cw=(bw-14)/2;
         if(page.id().equals("theme")){
@@ -175,8 +179,8 @@ public final class GlassScreen extends Screen {
         hits.clear();layer(r,"module");r.solid(x,y,W,H,29,0x50000000);
         var module=selectedModule;var root=module.root();var options=module.options();
         float body=options.isEmpty()?67:options.stream().map(o->o.kind()==Option.Kind.RANGE?56:46).reduce(46,Integer::sum)+8;
-        boolean sound=module.key().equals("effectSounds");float ph=Math.min(630,body+147+(sound?142:0)),pw=442,bx=x+(W-pw)/2,by=y+(H-ph)/2+(1-progress("module"))*18;
-        r.panel(bx,by,pw,ph,25,.1f);Icons.draw(r,module.icon(),bx+21,by+23,accent());r.heading(root.title(),bx+49,r.centeredTop(root.title(),by+15,32,20),20,0xFFF7EEFF);
+        boolean totem=module.key().equals("totemEffect"),sound=module.key().equals("effectSounds")||totem;float ph=Math.min(630,body+147+(sound?142:0)),pw=442,bx=x+(W-pw)/2,by=y+(H-ph)/2+(1-progress("module"))*18;
+        rect("module",bx,by,pw,ph);r.panel(bx,by,pw,ph,25,.1f);Icons.draw(r,module.icon(),bx+21,by+23,accent());r.heading(root.title(),bx+49,r.centeredTop(root.title(),by+15,32,20),20,0xFFF7EEFF);
         r.text(r.fit(root.hint(),pw-44,10),bx+22,by+51,10,0xDDDDC9ED);
         button(r,bx+pw-52,by+16,32,29,"×",()->{hide("module");popup=null;},-1);
         float oldTop=clipTop,oldBottom=clipBottom,oldContent=contentBottom;boolean oldClipping=clippingContent;
@@ -188,7 +192,8 @@ public final class GlassScreen extends Screen {
         r.endScissor();clippingContent=false;
         if(moduleMaxScroll>0){float bh=clipBottom-clipTop,thumb=Math.max(28,bh*bh/(bh+moduleMaxScroll));r.solid(bx+pw-8,clipTop+(bh-thumb)*moduleScroll/moduleMaxScroll,2,thumb,1,0x8ACDA2F8);}
         clipTop=oldTop;clipBottom=oldBottom;contentBottom=oldContent;clippingContent=oldClipping;
-        if(sound){
+        if(totem){r.text(r.fit("Тотем: "+(settings.customTotemName.isEmpty()?"встроенный звук":settings.customTotemName),pw-44,9),bx+22,by+ph-173,9,0xE8DDCAE9);button(r,bx+22,by+ph-148,190,29,"Импорт звука тотема",()->{openImport(false);importTotem=true;},-1);button(r,bx+224,by+ph-148,195,29,"Прослушать",()->{if(minecraft.player!=null)dev.freevisuals.client.effects.TotemEffects.play(minecraft.player.getX(),minecraft.player.getY(),minecraft.player.getZ());},-1);}
+        else if(sound){
             r.text(r.fit("Удар: "+(settings.customHitName.isEmpty()?"не выбран":settings.customHitName),pw-44,9),bx+22,by+ph-192,9,0xE8DDCAE9);
             r.text(r.fit("Убийство: "+(settings.customKillName.isEmpty()?"не выбран":settings.customKillName),pw-44,9),bx+22,by+ph-173,9,0xE8DDCAE9);
             button(r,bx+22,by+ph-148,190,29,"Импорт удара",()->openImport(false),-1);button(r,bx+224,by+ph-148,195,29,"Импорт убийства",()->openImport(true),-1);
@@ -200,7 +205,7 @@ public final class GlassScreen extends Screen {
         r.opacity(open);
     }
     private void openColor(Option option){editingColor=option;colorHex=String.format("%06X",settings.integer(option.key()));replaceHex=true;popup=null;transitions.put("color",0f);hiding.remove("color");}
-    private void openImport(boolean kill){importOpen=true;importKill=kill;importPath="";replaceImport=true;importStatus="OGG / WAV / MP3 / MP4 · Ctrl+V или перетащи файл";transitions.put("import",0f);hiding.remove("import");}
+    private void openImport(boolean kill){importOpen=true;importTotem=false;importKill=kill;importPath="";replaceImport=true;importStatus="OGG / WAV / MP3 / MP4 · Ctrl+V или перетащи файл";transitions.put("import",0f);hiding.remove("import");}
     private void cancelImport(){importSequence++;if(importTask!=null)importTask.cancel(true);importBusy=false;hide("import");}
     private void browseSound(){
         if(fileDialogOpen||importBusy)return;fileDialogOpen=true;
@@ -208,12 +213,12 @@ public final class GlassScreen extends Screen {
     }
     private void importSound(){
         if(importBusy)return;final java.nio.file.Path source;try{source=java.nio.file.Path.of(importPath.strip().replaceAll("^\"|\"$",""));}catch(Exception e){importStatus="Проверь путь к файлу";return;}
-        importBusy=true;importStatus="Импорт и проверка аудио…";int token=++importSequence;boolean kill=importKill;
-        importTask=java.util.concurrent.CompletableFuture.runAsync(()->{try{var result=dev.freevisuals.client.effects.CustomSounds.importFile(source);minecraft.execute(()->{if(token!=importSequence)return;if(kill){settings.customKillSound=result.file();settings.customKillName=result.name();}else{settings.customHitSound=result.file();settings.customHitName=result.name();}settings.set("soundPack",3);importBusy=false;hide("import");commit();});}catch(Exception e){minecraft.execute(()->{if(token==importSequence){importBusy=false;importStatus="Не удалось импортировать: "+e.getMessage();}});}});
+        importBusy=true;importStatus="Импорт и проверка аудио…";int token=++importSequence;boolean kill=importKill,totem=importTotem;
+        importTask=java.util.concurrent.CompletableFuture.runAsync(()->{try{var result=dev.freevisuals.client.effects.CustomSounds.importFile(source);minecraft.execute(()->{if(token!=importSequence)return;if(totem){settings.customTotemSound=result.file();settings.customTotemName=result.name();settings.set("totemSoundStyle",2);}else if(kill){settings.customKillSound=result.file();settings.customKillName=result.name();}else{settings.customHitSound=result.file();settings.customHitName=result.name();}if(!totem)settings.set("soundPack",3);importBusy=false;hide("import");commit();});}catch(Exception e){minecraft.execute(()->{if(token==importSequence){importBusy=false;importStatus="Не удалось импортировать: "+e.getMessage();}});}});
     }
     private void drawImport(GlassRenderer r){
         hits.clear();layer(r,"import");r.solid(x,y,W,H,27,0x65000000);float bx=x+W/2-236,by=y+H/2-145+(1-progress("import"))*18;
-        r.panel(bx,by,472,290,24,.1f);r.heading(importKill?"Свой звук убийства":"Свой звук удара",bx+23,by+19,22,0xFFF6EDFF);r.text("Полный путь к аудиофайлу",bx+24,by+73,10,0xFFDDC8EF);
+        rect("import",bx,by,472,290);r.panel(bx,by,472,290,24,.1f);r.heading(importTotem?"Свой звук тотема":importKill?"Свой звук убийства":"Свой звук удара",bx+23,by+19,22,0xFFF6EDFF);r.text("Полный путь к аудиофайлу",bx+24,by+73,10,0xFFDDC8EF);
         r.glass(bx+23,by+97,426,43,12,.1f);r.text(r.fit(importPath+((System.nanoTime()/500_000_000L)%2==0?"|":""),402,12),bx+35,by+109,12,0xFFF6E9FF);add(bx+23,by+97,426,43,()->replaceImport=true);
         r.text(r.fit(importStatus,426,9),bx+24,by+158,9,0xFFE8CEE9);
         if(!importBusy){button(r,bx+23,by+212,119,32,fileDialogOpen?"Открывается…":"Обзор…",this::browseSound,-1);button(r,bx+306,by+212,143,32,"Импортировать",this::importSound,-1);}
@@ -222,7 +227,7 @@ public final class GlassScreen extends Screen {
     @Override public void onFilesDrop(List<java.nio.file.Path> files){if(!files.isEmpty()){if(!importOpen)openImport(false);importPath=files.getFirst().toString();replaceImport=true;}}
     private void setColor(int color){settings.set(editingColor.key(),color&0xFFFFFF);if(editingColor.key().equals("accentColor"))settings.set("customAccent",1);if(editingColor.key().equals("wingsColor"))settings.set("wingsAccent",0);if(editingColor.key().equals("mantleTrim"))settings.set("mantleAccent",0);if(editingColor.key().equals("petFaceColor"))settings.set("petAccent",0);if(editingColor.key().equals("worldMusicColor"))settings.set("worldMusicAccent",0);if(editingColor.key().equals("hatColor"))settings.set("hatAccent",0);colorHex=String.format("%06X",color&0xFFFFFF);}
     private void drawColorPicker(GlassRenderer r){
-        hits.clear();layer(r,"color");r.solid(x,y,W,H,29,0x70000000);float bx=x+W/2-200,by=y+H/2-196+(1-progress("color"))*18,w=400;
+        hits.clear();layer(r,"color");r.solid(x,y,W,H,29,0x70000000);float bx=x+W/2-200,by=y+H/2-196+(1-progress("color"))*18,w=400;rect("color",bx,by,400,392);
         r.panel(bx,by,w,392,26,.1f);r.heading(editingColor.title(),bx+23,by+18,23,0xFFF8EEFF);
         int color=settings.integer(editingColor.key());r.solid(bx+24,by+65,80,62,16,0xFF000000|color);
         r.text("HEX · нажми и введи цвет",bx+120,by+66,10,0xFFDDC7EF);r.glass(bx+118,by+88,258,39,12,.1f);
@@ -240,7 +245,7 @@ public final class GlassScreen extends Screen {
     }
     private String format(Option option,double v){String k=option.key();String suffix=k.equals("zoomFactor")?"x":k.endsWith("Life")||k.endsWith("Duration")?" мс":k.startsWith("crosshair")||k.equals("radius")||k.equals("glassBlur")?" px":Set.of("brightness","hitParticleCount","particleDensity","particleRadius","chunkHeight").contains(k)?"":"%";return (v==Math.rint(v)?Long.toString(Math.round(v)):String.format(Locale.ROOT,"%.2f",v))+suffix;}
     private void drawPopup(GlassRenderer r){
-        layer(r,"popup");float py0=popupY-(1-progress("popup"))*7,height=popup.choices().size()*31+10,visible=height*progress("popup");
+        layer(r,"popup");float py0=popupY-(1-progress("popup"))*7,height=popup.choices().size()*31+10,visible=height*progress("popup");rect("popup",popupX,py0,112,height);
         r.scissor(popupX-4,py0,120,visible);r.panel(popupX-3,py0,115,height,14,.2f);
         for(int i=0;i<popup.choices().size();i++){int choice=i;float py=py0+5+i*31;if(hover(popupX,py,109,29))r.solid(popupX,py,109,29,10,0x16FFFFFF);r.text(popup.choices().get(i),popupX+9,py+6,11,0xFFF7ECFF);if(py+29<=py0+visible)add(popupX,py,109,29,()->{settings.set(popup.key(),choice);hide("popup");commit();});}
         r.endScissor();r.opacity(open);
@@ -271,7 +276,7 @@ public final class GlassScreen extends Screen {
         settings.chatBinds.removeIf(b->b.id().equals(bind.id()));settings.chatBinds.add(bind);hide("macro");listening=null;commit();
     }
     private void drawMacroModal(GlassRenderer r){
-        hits.clear();layer(r,"macro");r.solid(x,y,W,H,29,0x70000000);float bx=x+W/2-225,by=y+H/2-163+(1-progress("macro"))*18,w=450;
+        hits.clear();layer(r,"macro");r.solid(x,y,W,H,29,0x70000000);float bx=x+W/2-225,by=y+H/2-163+(1-progress("macro"))*18,w=450;rect("macro",bx,by,450,326);
         r.panel(bx,by,w,326,25,.1f);r.heading("Чат-макрос",bx+24,by+20,24,0xFFF8EEFF);r.text("Клавиша",bx+24,by+77,11,0xFFEBD6F8);
         button(r,bx+301,by+66,124,32,"macroDraft".equals(listening)?"Нажми…":keyName(macroKey),()->listening="macroDraft",-1);
         r.text("Команда или сообщение",bx+24,by+121,11,0xFFEBD6F8);r.glass(bx+23,by+145,w-46,51,14,.1f);
@@ -302,7 +307,7 @@ public final class GlassScreen extends Screen {
     }
     private void drawConfigKey(GlassRenderer r){
         hits.clear();layer(r,"config");r.solid(x,y,W,H,29,0x50000000);float bx=x+W/2-254,by=y+H/2-155+(1-progress("config"))*18;
-        r.panel(bx,by,508,310,24,.1f);r.text("БЕЗ СЕРВЕРА",bx+25,by+21,8,accent());r.heading("Импорт конфига",bx+25,by+41,24,0xFFF6E9FF);
+        rect("config",bx,by,508,310);r.panel(bx,by,508,310,24,.1f);r.text("БЕЗ СЕРВЕРА",bx+25,by+21,8,accent());r.heading("Импорт конфига",bx+25,by+41,24,0xFFF6E9FF);
         r.text("Вставь ключ FreeVisuals · Ctrl+V",bx+25,by+82,10,0xFFDDC9EF);r.glass(bx+24,by+107,460,94,13,replaceConfig?.35f:0);
         if(configText.isBlank())r.text("FV1|A=…|B=…",bx+36,by+120,10,0xFFBBA5CD);
         else{String rest=configText.replaceAll("[\\r\\n]","");for(int line=0;line<4&&!rest.isEmpty();line++){String shown=r.fit(rest,432,9);r.text(shown,bx+36,by+119+line*18,9,0xFFEFE1FA);int consumed=shown.endsWith("…")?shown.length()-1:shown.length();rest=rest.substring(Math.min(rest.length(),Math.max(1,consumed)));}}
@@ -310,7 +315,7 @@ public final class GlassScreen extends Screen {
         button(r,bx+24,by+254,118,33,"Вставить",()->{replaceConfig=true;pasteConfigKey();},-1);button(r,bx+247,by+254,102,33,"Отмена",()->hide("config"),-1);button(r,bx+358,by+254,126,33,"Применить",this::applyConfigKey,-1);r.opacity(open);
     }
     private void drawSaveModal(GlassRenderer r){
-        hits.clear();layer(r,"save");r.solid(x,y,W,H,29,0x50000000);float bx=x+W/2-182,by=y+H/2-133+(1-progress("save"))*18;r.glass(bx,by,364,266,26,.1f);r.text("ТВОЯ КОНФИГУРАЦИЯ",bx+25,by+22,9,0xDDE7CFF8);r.text(renaming==null?"Сохранить стиль.":"Имя пресета.",bx+25,by+43,25,0xFFF8EFFF);r.text("Название пресета",bx+25,by+100,11,0xFFE6CFF4);r.glass(bx+24,by+127,316,43,14,.1f);r.scissor(bx+30,by+127,304,43);r.text(r.fit(name+((System.nanoTime()/500_000_000L)%2==0?"|":""),290,14),bx+36,by+127+(43-r.lineHeight(14))/2,14,0xFFF6E9FF);r.endScissor();button(r,bx+135,by+205,92,33,"Отмена",()->hide("save"),-1);button(r,bx+235,by+205,105,33,"Сохранить",this::savePreset,-1);r.opacity(open);
+        hits.clear();layer(r,"save");r.solid(x,y,W,H,29,0x50000000);float bx=x+W/2-182,by=y+H/2-133+(1-progress("save"))*18;rect("save",bx,by,364,266);r.glass(bx,by,364,266,26,.1f);r.text("ТВОЯ КОНФИГУРАЦИЯ",bx+25,by+22,9,0xDDE7CFF8);r.text(renaming==null?"Сохранить стиль.":"Имя пресета.",bx+25,by+43,25,0xFFF8EFFF);r.text("Название пресета",bx+25,by+100,11,0xFFE6CFF4);r.glass(bx+24,by+127,316,43,14,.1f);r.scissor(bx+30,by+127,304,43);r.text(r.fit(name+((System.nanoTime()/500_000_000L)%2==0?"|":""),290,14),bx+36,by+127+(43-r.lineHeight(14))/2,14,0xFFF6E9FF);r.endScissor();button(r,bx+135,by+205,92,33,"Отмена",()->hide("save"),-1);button(r,bx+235,by+205,105,33,"Сохранить",this::savePreset,-1);r.opacity(open);
     }
     private void savePreset(){try{if(renaming==null)settings.savePreset(name);else settings.renamePreset(renaming,name);hide("save");renaming=null;message="Пресет сохранён";}catch(Exception e){message="Не удалось сохранить: "+e.getMessage();FreeVisualsClient.LOG.error("Preset save failed",e);}}
     @Override public boolean mouseClicked(MouseButtonEvent event,boolean doubled){
@@ -323,9 +328,9 @@ public final class GlassScreen extends Screen {
     boolean clickAt(int button,float mx,float my){
         mouseX=mx;mouseY=my;
         if(!hiding.isEmpty())return true;
-        if(button==1){if(importOpen||configOpen)return true;if(selectedModule!=null||editingColor!=null||editingMacro!=null||saveModal)return true;for(var hit:moduleHits)if(hit.contains(mouseX,mouseY)){openModule(hit.module);return true;}return true;}
+        if(button==1){if(importOpen||configOpen)return true;if(selectedModule!=null||editingColor!=null||editingMacro!=null||saveModal)return true;for(var hit:moduleHits)if(hit.contains(mouseX,mouseY)){UiSounds.click();openModule(hit.module);return true;}return true;}
         if(popup!=null&&!saveModal&&(mouseX<popupX-3||mouseX>popupX+112||mouseY<popupY||mouseY>popupY+popup.choices().size()*31+10)){hide("popup");return true;}
-        for(int i=hits.size()-1;i>=0;i--){Hit hit=hits.get(i);if(hit.contains(mouseX,mouseY)){try{if(hit.drag!=null){dragging=hit.drag;dragging.accept(mouseX);}else hit.click.run();}catch(RuntimeException error){message="Действие не выполнено; смотри лог";FreeVisualsClient.LOG.error("UI action failed",error);}return true;}}
+        for(int i=hits.size()-1;i>=0;i--){Hit hit=hits.get(i);if(hit.contains(mouseX,mouseY)){try{UiSounds.click();if(hit.drag!=null){dragging=hit.drag;dragging.accept(mouseX);}else hit.click.run();}catch(RuntimeException error){message="Действие не выполнено; смотри лог";FreeVisualsClient.LOG.error("UI action failed",error);}return true;}}
         popup=null;return true;
     }
     @Override public boolean mouseDragged(MouseButtonEvent event,double dx,double dy){if(resizing){double px=event.x()*minecraft.getWindow().getWidth()/width,py=event.y()*minecraft.getWindow().getHeight()/height;settings.set("menuScale",resizeScale+((px-resizeX)/W+(py-resizeY)/H)/baseScale()*100);return true;}if(dragging!=null){dragging.accept((float)(event.x()*minecraft.getWindow().getWidth()/width/scale));return true;}return false;}

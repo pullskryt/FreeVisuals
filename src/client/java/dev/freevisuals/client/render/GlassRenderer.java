@@ -103,7 +103,8 @@ public final class GlassRenderer {
         try{text(text,x,y,size,color,!accentFont);}finally{accentFont=false;}
     }
     public float headingWidth(String text,float size){accentFont=FreeVisualsClient.CONFIG!=null&&FreeVisualsClient.CONFIG.integer("uiStyle")==1;try{return textWidth(text,size);}finally{accentFont=false;}}
-    public void cover(dev.freevisuals.client.media.MusicService.Cover cover,float x,float y,float size,float radius){
+    public void cover(dev.freevisuals.client.media.MusicService.Cover cover,float x,float y,float size,float radius){coverRect(cover,x,y,size,size,radius);}
+    public void coverRect(dev.freevisuals.client.media.MusicService.Cover cover,float x,float y,float w,float h,float radius){
         if(cover==null)return;
         if(!cover.id().equals(coverId)){
             if(coverTexture!=0)glDeleteTextures(coverTexture);
@@ -113,7 +114,7 @@ public final class GlassRenderer {
             glPixelStorei(GL_UNPACK_ALIGNMENT,1);glPixelStorei(GL_UNPACK_ROW_LENGTH,0);glPixelStorei(GL_UNPACK_SKIP_ROWS,0);glPixelStorei(GL_UNPACK_SKIP_PIXELS,0);
             glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA8,cover.width(),cover.height(),0,GL_RGBA,GL_UNSIGNED_BYTE,pixels);coverId=cover.id();
         }
-        use(image);rect(image,x,y,size,size);u1(image,"Radius",radius);u1(image,"Opacity",alpha);bind(coverTexture,0,"Image",image);glDrawArrays(GL_TRIANGLES,0,6);
+        use(image);rect(image,x,y,w,h);u1(image,"Radius",radius);u1(image,"Opacity",alpha);bind(coverTexture,0,"Image",image);glDrawArrays(GL_TRIANGLES,0,6);
     }
     public void itemIcon(dev.freevisuals.client.media.MusicService.Cover icon,float x,float y,float size){
         if(icon==null)return;
@@ -127,7 +128,7 @@ public final class GlassRenderer {
     }
     public void imageTexture(int texture,float x,float y,float w,float h,float radius){use(image);rect(image,x,y,w,h);u1(image,"Radius",radius);u1(image,"Opacity",alpha);bind(texture,0,"Image",image);glDrawArrays(GL_TRIANGLES,0,6);}
     public void text(String text,float x,float y,float size,int color,boolean glow){
-        if(text==null||text.isEmpty())return;FontAtlas page=fontPage(size);float pen=x*renderScale,baseline=Math.round(y*renderScale+page.ascent);
+        if(text==null||text.isEmpty())return;text=dev.freevisuals.client.StreamerMode.replaceNickname(text);FontAtlas page=fontPage(size);float pen=x*renderScale,baseline=Math.round(y*renderScale+page.ascent);
         use(font);u1(font,"Glow",glow&&FreeVisualsClient.CONFIG!=null?(float)FreeVisualsClient.CONFIG.value("glow")/100:0);color(font,color);
         for(int i=0;i<text.length();){int code=text.codePointAt(i);i+=Character.charCount(code);var glyph=page.glyph(code);bind(glyph.texture(),0,"Atlas",font);
             rect(font,Math.round(pen+glyph.bearingX())/renderScale,(baseline+glyph.bearingY())/renderScale,glyph.w()/renderScale,glyph.h()/renderScale);

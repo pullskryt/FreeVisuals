@@ -1,0 +1,13 @@
+Recorded audio, CC0 1.0 / public domain. No synthesized layers.
+Mouse: Computer mouse single click, Darklanlan.
+https://commons.wikimedia.org/wiki/File:Computer_mouse_single_click.ogg
+Cloth: Foley_Clothes_Jacket_Whoosh_Sequence_Stereo, Nox_Sound, recorded Zoom H5.
+https://freesound.org/people/Nox_Sound/sounds/495390/
+Chime: Wind_Chime_Monte_00, monte32, recorded stereo microphone pair.
+https://freesound.org/people/monte32/sounds/361427/
+Tap: SOFT TAPPING, stevielematt, finger on mouse pad, Shure SM7B.
+https://freesound.org/people/stevielematt/sounds/707827/
+License: https://creativecommons.org/publicdomain/zero/1.0/
+Changes: excerpts, mono 44.1 kHz, short fades, Vorbis encoding. Original recording pitch retained.
+ui_tap / hit_soft: tap 0.49–0.73s; ui_click / hit_arcade: mouse 0.32–0.59s.
+ui_close / kill_soft: cloth 0.15–0.53s. Chime excerpts in ui_chime, hit_glass, kill_glass, kill_arcade.

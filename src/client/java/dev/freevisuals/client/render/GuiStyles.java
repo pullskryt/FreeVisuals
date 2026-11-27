@@ -84,7 +84,11 @@ public final class GuiStyles {
     public static boolean replacedHotbar(){return hotbarFrame==frame;}
     public static boolean inventoryBackground(GuiGraphics graphics,int x,int y,int width,int height,java.util.List<Slot> slots){
         if(!enabledInventory())return false;
-        return hudRegion(graphics,"inventory",x-5,y-5,width+10,height+10,0,0,r->{r.panel(x-3,y-3,width+6,height+6,12,0);for(Slot slot:slots)if(slot.isActive()){r.glass(x+slot.x-1,y+slot.y-1,18,18,4,0);r.solid(x+slot.x-1,y+slot.y-1,18,18,4,0x16FFFFFF,.6f);}});
+        return hudRegion(graphics,"inventory",x-5,y-5,width+10,height+10,0,0,r->{
+            r.panel(x-3,y-3,width+6,height+6,12,0);
+            for(Slot slot:slots)if(slot.isActive()){r.glass(x+slot.x-1,y+slot.y-1,18,18,4,0);r.solid(x+slot.x-1,y+slot.y-1,18,18,4,0x16FFFFFF,.6f);}
+            if(FreeVisualsClient.CONFIG.enabled("inventoryWatermark"))Icons.wings(r,x+127,y+63,16,0xFF000000|FreeVisualsClient.CONFIG.accent());
+        });
     }
     public static boolean enabledInventory(){return FreeVisualsClient.CONFIG!=null&&FreeVisualsClient.CONFIG.enabled("visualInventory")&&Minecraft.getInstance().screen instanceof InventoryScreen;}
     public static boolean inventorySelection(GuiGraphics graphics,Slot slot,int left,int top){

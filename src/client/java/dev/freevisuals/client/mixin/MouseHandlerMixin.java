@@ -4,12 +4,18 @@ import dev.freevisuals.client.FreeVisualsClient;
 import net.minecraft.client.MouseHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.*;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.player.LocalPlayer;
 import dev.freevisuals.client.Freelook;
 
 @Mixin(MouseHandler.class)
 public abstract class MouseHandlerMixin {
+    @Inject(method="onButton(JLnet/minecraft/client/input/MouseButtonInfo;I)V",at=@At("HEAD"))
+    private void freevisuals$cps(long window,MouseButtonInfo info,int action,CallbackInfo ci){
+        if(action==1)dev.freevisuals.client.render.Clicks.press(info.button());
+    }
     @Redirect(method="turnPlayer",at=@At(value="INVOKE",target="Lnet/minecraft/client/player/LocalPlayer;turn(DD)V"))
     private void freevisuals$look(LocalPlayer player,double dx,double dy){
         Freelook.update(Minecraft.getInstance());

@@ -13,7 +13,7 @@ import java.util.*;
 import static org.lwjgl.opengl.GL33.*;
 
 public final class WorldEffects {
-    public enum Kind { HIT,KILL,JUMP,PARTICLE }
+    public enum Kind { HIT,KILL,JUMP,PARTICLE,TOTEM }
     public record Effect(Kind kind,Vec3 center,long born,double life,double size,int style,int seed){}
     private record Trail(Vec3 point,long born){}
     private static final List<Effect> effects=new ArrayList<>();
@@ -39,7 +39,7 @@ public final class WorldEffects {
         if(s.enabled("worldParticles")){particleBudget+=s.value("particleDensity")/20;int count=(int)particleBudget;particleBudget-=count;for(int i=0;i<count;i++){double r=s.value("particleRadius"),a=random.nextDouble()*Math.PI*2,d=Math.sqrt(random.nextDouble())*r;spawn(Kind.PARTICLE,p.add(Math.cos(a)*d,.1+random.nextDouble()*4,Math.sin(a)*d),2+random.nextDouble()*2,.025+random.nextDouble()*.035,0);}}
         CombatEffects.tick();
     }
-    private static boolean enabled(Kind kind,dev.freevisuals.client.config.Settings s){return s.enabled(switch(kind){case HIT->"hitEffects";case KILL->"killEffects";case JUMP->"jumpCircles";case PARTICLE->"worldParticles";});}
+    private static boolean enabled(Kind kind,dev.freevisuals.client.config.Settings s){return s.enabled(switch(kind){case TOTEM->"totemEffect";case HIT->"hitEffects";case KILL->"killEffects";case JUMP->"jumpCircles";case PARTICLE->"worldParticles";});}
     public static void render(Matrix4fc projection,Matrix4fc view){
         var c=Minecraft.getInstance();var settings=FreeVisualsClient.CONFIG;
         boolean live=settings.enabled("livePet");if(!settings.enabled("cosmeticPet")||petMode!=live){PET_PASS.reset();dev.freevisuals.client.cosmetic.Pets.reset();petMode=live;}
@@ -51,6 +51,7 @@ public final class WorldEffects {
             Vec3 camera=c.gameRenderer.getMainCamera().position();var rotation=c.gameRenderer.getMainCamera().rotation();Vector3f right=new Vector3f(1,0,0).rotate(rotation),up=new Vector3f(0,1,0).rotate(rotation);long now=System.nanoTime();int rgb=FreeVisualsClient.CONFIG.accent();geometry.clear();
             for(Effect e:effects){double age=(now-e.born)/1e9,t=age/e.life;if(t<0||t>=1||e.center.distanceToSqr(camera)>4096)continue;Vector3f center=relative(e.center,camera);float fade=(float)Math.pow(1-t,1.5),size=(float)(e.size*(.3+.8*t));int tint=((int)(fade*210)<<24)|rgb;
                 switch(e.kind){
+                    case TOTEM->{ring(center,right,up,size,.035f,tint,56,false);ring(center,new Vector3f(1,0,0),new Vector3f(0,0,1),size*.8f,.028f,tint,56,false);shards(e,center,right,up,(float)t,size,tint,22);}
                     case JUMP->{ring(center,new Vector3f(1,0,0),new Vector3f(0,0,1),size,.026f,tint,e.style==2?24:64,e.style==2);if(e.style==1)ring(new Vector3f(center).add(0,.035f,0),new Vector3f(1,0,0),new Vector3f(0,0,1),size*.73f,.018f,tint,64,false);}
                     case PARTICLE->{center.y+=(float)age*.18f;float a=(float)Math.sin(Math.PI*t);star(center,right,up,(float)e.size,a,tint);}
                     case HIT->{if(e.style==0)ring(center,right,up,size*.55f,.024f,tint,40,false);else if(e.style==1){for(int i=0;i<4;i++){float a=(float)(Math.PI/4+i*Math.PI/2);Vector3f direction=new Vector3f(right).mul((float)Math.cos(a)).fma((float)Math.sin(a),up);geometry.line(new Vector3f(center).fma(size*.15f,direction),new Vector3f(center).fma(size*.7f,direction),.025f,tint);}}else shards(e,center,right,up,(float)t,size,tint,12);}

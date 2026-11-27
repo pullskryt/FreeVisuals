@@ -73,10 +73,12 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static boolean watermarkVisible(){return CONFIG!=null&&CONFIG.enabled("watermark")&&(CONFIG.integer("watermarkMode")==0||down(CONFIG.watermarkKey));}
     private static void tick(Minecraft c){
         PerformanceSettings.tick(c);
+        FakePlayers.tick(c);
+        dev.freevisuals.client.cosmetic.Rooster.tick(c);
         Freelook.update(c);
         ChatMacros.tick(c);
         dev.freevisuals.client.effects.WorldEffects.tick(c);
-        if(PRESENCE!=null)PRESENCE.configure(CONFIG.enabled("discordPresence"),CONFIG.discordApplicationId,CONFIG.discordAssetKey,c.level==null?dev.freevisuals.client.presence.DiscordPresence.Scene.MENU:c.hasSingleplayerServer()?dev.freevisuals.client.presence.DiscordPresence.Scene.SINGLEPLAYER:dev.freevisuals.client.presence.DiscordPresence.Scene.MULTIPLAYER);
+        if(PRESENCE!=null)PRESENCE.configure(CONFIG.enabled("discordPresence")&&!(StreamerMode.active()&&CONFIG.enabled("streamerDiscord")),CONFIG.discordApplicationId,CONFIG.discordAssetKey,c.level==null?dev.freevisuals.client.presence.DiscordPresence.Scene.MENU:c.hasSingleplayerServer()?dev.freevisuals.client.presence.DiscordPresence.Scene.SINGLEPLAYER:dev.freevisuals.client.presence.DiscordPresence.Scene.MULTIPLAYER);
         if(MUSIC!=null)MUSIC.configure(CONFIG.enabled("musicPlayer")||CONFIG.enabled("worldMusicText"),CONFIG.enabled("onlineLyrics"));
         int menuKey=KeyBindingHelper.getBoundKeyOf(MENU).getValue(),zoomKey=KeyBindingHelper.getBoundKeyOf(ZOOM).getValue(),watermarkKey=KeyBindingHelper.getBoundKeyOf(WATERMARK).getValue(),freelookKey=KeyBindingHelper.getBoundKeyOf(FREELOOK).getValue();
         if(menuKey!=CONFIG.menuKey||zoomKey!=CONFIG.zoomKey||watermarkKey!=CONFIG.watermarkKey||freelookKey!=CONFIG.freelookKey){CONFIG.menuKey=menuKey;CONFIG.zoomKey=zoomKey;CONFIG.watermarkKey=watermarkKey;CONFIG.freelookKey=freelookKey;safeSave();}
@@ -93,13 +95,15 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static boolean safeSave(){try{CONFIG.save();return true;}catch(RuntimeException e){LOG.error("FreeVisuals could not save",e);return false;}}
     public static void render(){
         if(CONFIG==null||renderFailed)return;var c=Minecraft.getInstance();if(c.getWindow().getWidth()<1||c.getWindow().getHeight()<1)return;
+        dev.freevisuals.client.render.GlassShards.prune();
         boolean menu=c.screen instanceof GlassScreen||c.screen instanceof HudEditorScreen;
-        if(!menu&&(c.player==null||c.options.hideGui||dev.freevisuals.client.ui.MenuSkin.applies(c.screen)))return;
+        if(!menu&&(c.player==null||c.options.hideGui||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))){dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
         try(var saved=new GlassRenderer.State()){
             if(c.screen instanceof GlassScreen screen)screen.drawNative(RENDERER);
             else if(c.screen instanceof HudEditorScreen editor)editor.drawNative(RENDERER);
             else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));HudSystem.draw(RENDERER);}
         }catch(Throwable error){renderFailed=true;LOG.error("FreeVisuals renderer disabled after an error; Minecraft rendering remains available",error);if(Boolean.getBoolean("freevisuals.test.stop"))c.stop();}
+        dev.freevisuals.client.ui.ClosingWindows.finish(c);
     }
     public static void postWorld(){
         if(CONFIG==null||renderFailed||Minecraft.getInstance().level==null)return;

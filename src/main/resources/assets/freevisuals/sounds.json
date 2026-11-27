@@ -28,5 +28,35 @@
     "sounds": [
       "freevisuals:kill_arcade"
     ]
+  },
+  "rooster": {
+    "sounds": [
+      "freevisuals:rooster"
+    ]
+  },
+  "ghost_boo": {
+    "sounds": [
+      "freevisuals:ghost_boo"
+    ]
+  },
+  "ui_tap": {
+    "sounds": [
+      "freevisuals:ui_tap"
+    ]
+  },
+  "ui_click": {
+    "sounds": [
+      "freevisuals:ui_click"
+    ]
+  },
+  "ui_close": {
+    "sounds": [
+      "freevisuals:ui_close"
+    ]
+  },
+  "ui_chime": {
+    "sounds": [
+      "freevisuals:ui_chime"
+    ]
   }
 }

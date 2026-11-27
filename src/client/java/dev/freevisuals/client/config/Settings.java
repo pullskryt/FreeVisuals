@@ -14,6 +14,9 @@ public final class Settings {
     private final Map<String, Double> values = new LinkedHashMap<>();
     public final List<ChatBind> chatBinds=new ArrayList<>();
     public String discordApplicationId="",discordAssetKey="freevisuals";
+    public String streamerNick="";
+    public String fakeName="FreeVisuals",customTotemSound="",customTotemName="";
+    public String[] fakeGear={"minecraft:netherite_helmet","minecraft:netherite_chestplate","minecraft:netherite_leggings","minecraft:netherite_boots","minecraft:netherite_sword","minecraft:shield"};
     public String customHitSound="",customKillSound="",customHitName="",customKillName="";
     public int menuKey = GLFW.GLFW_KEY_RIGHT_SHIFT;
     public int freelookKey = GLFW.GLFW_KEY_LEFT_ALT;
@@ -45,6 +48,7 @@ public final class Settings {
         root.addProperty("profile", profile); root.addProperty("menuKey", menuKey);
         root.addProperty("freelookKey",freelookKey); root.addProperty("zoomKey", zoomKey); root.addProperty("watermarkKey", watermarkKey);
         root.addProperty("discordApplicationId",discordApplicationId);root.addProperty("discordAssetKey",discordAssetKey);
+        root.addProperty("streamerNick",streamerNick);root.addProperty("fakeName",fakeName);root.add("fakeGear",GSON.toJsonTree(fakeGear));root.addProperty("customTotemSound",customTotemSound);root.addProperty("customTotemName",customTotemName);
         root.addProperty("customHitSound",customHitSound);root.addProperty("customKillSound",customKillSound);root.addProperty("customHitName",customHitName);root.addProperty("customKillName",customKillName);
         JsonArray macros=new JsonArray();for(var bind:chatBinds){JsonObject b=new JsonObject();b.addProperty("id",bind.id());b.addProperty("key",bind.key());b.addProperty("message",bind.message());macros.add(b);}root.add("chatBinds",macros);
         JsonObject layout=new JsonObject();for(var element:HudElement.values()){HudPlacement p=placement(element);JsonObject v=new JsonObject();v.addProperty("x",p.x());v.addProperty("y",p.y());v.addProperty("scale",p.scale());v.addProperty("anchorX",p.anchorX());v.addProperty("anchorY",p.anchorY());layout.add(element.name(),v);}root.add("hud",layout);root.addProperty("format",2);
@@ -62,6 +66,8 @@ public final class Settings {
             if(!settings.has("motionBlurEnabled")&&settings.has("motionBlur"))set("motionBlurEnabled",value("motionBlur")>0?1:0);
         }
         discordApplicationId=presenceString(root,"discordApplicationId","");discordAssetKey=presenceString(root,"discordAssetKey","freevisuals");
+        fakeName=string(root,"fakeName","FreeVisuals");customTotemSound=soundFile(root,"customTotemSound");customTotemName=soundName(root,"customTotemName");if(root.has("fakeGear")&&root.get("fakeGear").isJsonArray()){var a=root.getAsJsonArray("fakeGear");for(int i=0;i<Math.min(6,a.size());i++)try{String v=a.get(i).getAsString();if(v.length()<=4096)fakeGear[i]=v;}catch(RuntimeException ignored){}}
+        String nick=presenceString(root,"streamerNick","");streamerNick=nick.length()<=28?nick:streamerNick;
         if(!dev.freevisuals.client.presence.DiscordPresence.validApplicationId(discordApplicationId)){discordApplicationId="";set("discordPresence",0);}
         if(!dev.freevisuals.client.presence.DiscordPresence.validAsset(discordAssetKey))discordAssetKey="freevisuals";
         profile = string(root, "profile", profile);

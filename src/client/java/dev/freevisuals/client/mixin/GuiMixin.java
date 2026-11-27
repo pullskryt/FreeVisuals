@@ -19,7 +19,7 @@ public abstract class GuiMixin {
     @WrapOperation(method="renderItemHotbar",at=@At(value="INVOKE",target="Lnet/minecraft/client/gui/GuiGraphics;blitSprite(Lcom/mojang/blaze3d/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V"))
     private void freevisuals$hotbarSprite(GuiGraphics graphics,RenderPipeline pipeline,Identifier id,int x,int y,int w,int h,Operation<Void> original){String p=id.getPath();if(GuiStyles.replacedHotbar()&&(p.equals("hud/hotbar")||p.equals("hud/hotbar_selection")||p.startsWith("hud/hotbar_offhand_")))return;original.call(graphics,pipeline,id,x,y,w,h);}
     @Inject(method="render",at=@At("TAIL"))
-    private void freevisuals$inventoryHud(GuiGraphics graphics,DeltaTracker delta,CallbackInfo ci){GuiStyles.miniInventory(graphics);dev.freevisuals.client.render.TargetHud.renderGui(graphics);}
+    private void freevisuals$inventoryHud(GuiGraphics graphics,DeltaTracker delta,CallbackInfo ci){GuiStyles.miniInventory(graphics);dev.freevisuals.client.render.TargetHud.renderGui(graphics);dev.freevisuals.client.render.NearHud.renderGui(graphics);}
     @Inject(method="renderCrosshair",at=@At("HEAD"),cancellable=true)
-    private void freevisuals$crosshair(CallbackInfo ci){if(FreeVisualsClient.CONFIG!=null&&FreeVisualsClient.CONFIG.enabled("crosshair"))ci.cancel();}
+    private void freevisuals$crosshair(CallbackInfo ci){if(FreeVisualsClient.CONFIG!=null&&(FreeVisualsClient.CONFIG.enabled("crosshair")||dev.freevisuals.client.render.HitMarker.visible()))ci.cancel();}
 }
