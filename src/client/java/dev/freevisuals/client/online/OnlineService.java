@@ -16,9 +16,9 @@ public final class OnlineService implements AutoCloseable {
     private record Snapshot(boolean enabled,UUID self,String name,JsonObject cosmetics,List<UUID> requested){}
     private final ScheduledExecutorService worker=Executors.newSingleThreadScheduledExecutor(r->{Thread t=new Thread(r,"FreeVisuals online cosmetics");t.setDaemon(true);return t;});
     private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(3)).followRedirects(HttpClient.Redirect.NEVER).build();
-    public static final String DEFAULT_ENDPOINT="";
+    public static final String DEFAULT_ENDPOINT="https://freevisuals-cosmetics.zhtelsh.workers.dev";
     private final Path file;private final String lease;
-    private volatile String endpoint="",status="Укажи адрес сервиса · ПКМ по Онлайн";
+    private volatile String endpoint="",status="Онлайн выключен";
     private volatile Snapshot current=new Snapshot(false,null,"",new JsonObject(),List.of());
     private volatile Map<UUID,Settings> players=Map.of();private volatile long received;
     private volatile UUID accepted;private UUID sent;private String sentEndpoint="";private volatile long next;private volatile boolean closed;
