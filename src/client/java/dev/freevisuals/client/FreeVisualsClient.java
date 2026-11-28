@@ -53,7 +53,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         WATERMARK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.watermark",InputConstants.Type.KEYSYM,CONFIG.watermarkKey,category));
         FREELOOK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.freelook",InputConstants.Type.KEYSYM,CONFIG.freelookKey,category));
         ROOM_TALK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.room_talk",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_B,category));
-        ROOM_MARK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.room_mark",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_P,category));
+        ROOM_MARK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.room_mark",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_N,category));
         ClientTickEvents.END_CLIENT_TICK.register(FreeVisualsClient::tick);
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES).registerReloadListener(new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener(){
             public Identifier getFabricId(){return Identifier.fromNamespaceAndPath("freevisuals","item_icons");}
