@@ -192,7 +192,9 @@ tasks.register('configKeySmoke', JavaExec) {
     dependsOn smokeClasses
     classpath = sourceSets.smoke.runtimeClasspath
     mainClass = 'dev.freevisuals.client.config.ConfigKeySmoke'
-    args file('../../work').absolutePath
+    def scratch = layout.buildDirectory.dir('smoke').get().asFile
+ args scratch.absolutePath
+ doFirst { scratch.mkdirs() }
 }
 
 tasks.register('alphaFiveSmoke', JavaExec) {
