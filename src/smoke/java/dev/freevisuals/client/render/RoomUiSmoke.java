@@ -11,6 +11,7 @@ public final class RoomUiSmoke {
    new GlassControl(44,205,380,32,()->"ПвП в комнате",()->false,()->{}).paint(r,0,0,0);
    new GlassControl(44,250,380,32,()->"Микрофон: По умолчанию",null,()->{}).paint(r,0,0,0);
    new GlassControl(44,295,380,32,()->"Динамики: По умолчанию",null,()->{}).paint(r,0,0,0);
+   new GlassControl(46,350,44,27,()->"◀",null,()->{}).paint(r,0,0,0);new GlassControl(100,350,44,27,()->"▶",null,()->{}).paint(r,0,0,0);
    var rows=List.of(new HudSystem.Row("Player One","11",true),new HudSystem.Row("Player Two","4",false));var data=new HudSystem.Data(HudElement.ROOM,258,84,rows);HudSystem.drawPlaced(r,new HudSystem.Placed(data,new HudPlacement.Rect(454,70,258,84),1));
    ByteBuffer pixels=BufferUtils.createByteBuffer(720*460*4);glReadPixels(0,0,720,460,GL_RGBA,GL_UNSIGNED_BYTE,pixels);BufferedImage img=new BufferedImage(720,460,BufferedImage.TYPE_INT_ARGB);for(int y=0;y<460;y++)for(int x=0;x<720;x++){int i=((459-y)*720+x)*4;img.setRGB(x,y,((pixels.get(i+3)&255)<<24)|((pixels.get(i)&255)<<16)|((pixels.get(i+1)&255)<<8)|(pixels.get(i+2)&255));}ImageIO.write(img,"PNG",Path.of(args[0]).toFile());if(glGetError()!=GL_NO_ERROR)throw new AssertionError("GL rendering error");glDeleteTextures(texture);System.out.println("ROOM_UI_GL_OK custom controls, font and room status icons; Minecraft not started");
   }finally{GLFW.glfwDestroyWindow(window);GLFW.glfwTerminate();}

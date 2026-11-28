@@ -1,6 +1,6 @@
 # FreeVisuals
 
-Обновление alpha.15: [свои кнопки, выбор аудиоустройств, HUD комнаты, большие метки и меню смерти](docs/alpha15.md).
+Обновление alpha.16: [исправление крепления с Iris, новая косметика, громкость участников и названия меток](docs/alpha16.md).
 
 <p align="center">
   <img src="src/main/resources/assets/freevisuals/icon.png" width="96" height="96" alt="FreeVisuals">
@@ -118,11 +118,11 @@
 ## Установка
 
 1. Установить **Fabric Loader для Minecraft 1.21.11** и **Fabric API для той же версии**. (**Java 21**.)
-2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.15.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
+2. Скачать сборку (см. раздел *Скачать*) и положить `freevisuals-0.7.0-alpha.16.jar` в папку `mods`. **Старый JAR FreeVisuals заменить, две версии одновременно не оставлять.** (`-sources.jar` нужен только для исходников, ставить не требуется.)
 3. **Полностью перезапустить Minecraft** и нажать **правый Shift**. (После замены JAR перезапуск обязателен; конфиг сбрасывать не нужно.)
 4. Опционально: **Simple Voice Chat** (Fabric 1.21.11) и **In-Game Account Switcher** — отдельно, в ту же сборку.
 
-**Скачать.** [Релиз 0.7.0-alpha.15](https://github.com/pullskryt/FreeVisuals/releases/tag/0.7.0-alpha.15): [только FreeVisuals JAR](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.15/freevisuals-0.7.0-alpha.15.jar) или [сборка с модами](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.15/FreeVisuals-0.7.0-alpha.15-Fabric-1.21.11.zip). Архив содержит папку `mods` с FreeVisuals, Fabric API, IAS и Simple Voice Chat, а также инструкцию. Minecraft и Fabric Loader устанавливаются отдельно; для существующей сборки можно скачать только JAR. Кнопка «Скачать» на [сайте](https://pullskryt.github.io/FVsite/) ведёт на новый архив. Исходники — в этом репозитории.
+**Скачать.** [Релиз 0.7.0-alpha.16](https://github.com/pullskryt/FreeVisuals/releases/tag/0.7.0-alpha.16): [только FreeVisuals JAR](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.16/freevisuals-0.7.0-alpha.16.jar) или [сборка с модами](https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.16/FreeVisuals-0.7.0-alpha.16-Fabric-1.21.11.zip). Архив содержит папку `mods` с FreeVisuals, Fabric API, IAS и Simple Voice Chat, а также инструкцию. Minecraft и Fabric Loader устанавливаются отдельно; для существующей сборки можно скачать только JAR. Кнопка «Скачать» на [сайте](https://pullskryt.github.io/FVsite/) ведёт на новый архив. Исходники — в этом репозитории.
 
 **Настройки.** `config/freevisuals/config.json`; пресеты: `config/freevisuals/presets/`; свои звуки: `config/freevisuals/sounds/`; тексты: `config/freevisuals/lyrics/`; кэш LRCLIB: `config/freevisuals/lyrics-cache/`.
 
@@ -142,7 +142,7 @@ PowerShell, установленный **JDK 21**:
 .\gradlew.bat build
 ```
 
-JAR: `build/libs/freevisuals-0.7.0-alpha.15.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
+JAR: `build/libs/freevisuals-0.7.0-alpha.16.jar`. `-sources.jar` — исходники. Для разработки: `.\gradlew.bat runClient`. Офлайн-проверки (без запуска Minecraft; часть — в скрытом OpenGL): `fontSmoke`, `p0Smoke`, `graphicsSmoke`, `startupSmoke`, `p1Smoke`, `p1TargetsSmoke`, `systemMediaSmoke`, `p2Smoke`, `targetHudSmoke`, `configKeySmoke`, `performanceVoiceSmoke`, `cosmeticsPreview`. Скомпилированный entrypoint проверяется `startupSmoke` (запрет доступа к Minecraft/Window/OpenGL до события запуска). Аудио-декодеры (JLayer/JCodec) можно заменить/пересобрать обычным Gradle; вендорные JAR в `libs/`, исходники в `third-party/`, не зависят от сбоя TLS. Миграция HUD перенесена на `ClientLifecycleEvents.CLIENT_STARTED` (нет NPE до создания окна).
 
 ---
 

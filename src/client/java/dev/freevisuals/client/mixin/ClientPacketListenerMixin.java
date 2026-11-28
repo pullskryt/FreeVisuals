@@ -10,6 +10,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
+    @Inject(method="sendChat(Ljava/lang/String;)V",at=@At("HEAD"),cancellable=true)
+    private void fv$roomChat(String text,CallbackInfo ci){var service=dev.freevisuals.client.FreeVisualsClient.ROOMS;boolean reserved=dev.freevisuals.client.online.RoomChat.route(text,()->service!=null&&service.connected(),message->service.sendRoomChat(message),notice->Minecraft.getInstance().gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("[FV Комната] "+notice).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)));if(reserved)ci.cancel();}
+
     @Inject(method="handleDamageEvent",at=@At("TAIL"))
     private void freevisuals$damage(ClientboundDamageEventPacket packet,CallbackInfo ci){CombatEffects.damage(packet);}
     @Inject(method="handleEntityEvent",at=@At("TAIL"))

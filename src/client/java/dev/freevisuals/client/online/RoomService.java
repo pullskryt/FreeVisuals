@@ -6,9 +6,15 @@ import javax.sound.sampled.*;
 
 /** Explicit room membership and opt-in push-to-talk. Audio never touches the render thread. */
 public final class RoomService implements AutoCloseable {
+ public record ChatMessage(UUID sender,String name,String text){}
+ private volatile java.util.function.Consumer<ChatMessage> chatListener=message->{};private volatile long lastChat;
+ public void chatListener(java.util.function.Consumer<ChatMessage> listener){chatListener=java.util.Objects.requireNonNull(listener);}
+ public boolean sendRoomChat(String message){if(!connected()||message.isBlank()||message.length()>256||lastChat!=0&&System.nanoTime()-lastChat<1_000_000_000L)return false;lastChat=System.nanoTime();var json=new JsonObject();json.addProperty("type","chat");json.addProperty("text",message);send(json);return true;}
  public record Member(UUID id,String name,boolean pvp,boolean voice,boolean muted,boolean speaking,String world){}
  public record Waypoint(UUID id,UUID owner,String name,String world,double x,double y,double z){}
  public record Mark(UUID id,String name,String world,double x,double y,double z,long born){}
+ private volatile Runnable markerFeedback=()->{};private volatile boolean awaitingWaypoint;
+ public void markerFeedback(Runnable callback){markerFeedback=java.util.Objects.requireNonNull(callback);}
  private final String base;
  public RoomService(){this(OnlineService.DEFAULT_ENDPOINT.replace("https:","wss:"),net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals/room-audio.json"));}
  RoomService(String base){this(base,null);}
@@ -23,7 +29,7 @@ public final class RoomService implements AutoCloseable {
  private volatile List<Waypoint> waypoints=List.of();private final Set<UUID> visited=ConcurrentHashMap.newKeySet();
  public List<Waypoint> waypoints(){return waypoints;}public List<Waypoint> visibleWaypoints(){return waypoints.stream().filter(p->!visited.contains(p.id)).toList();}
  public void arrive(String dimension,double x,double y,double z){for(var p:waypoints)if(p.world.equals(dimension)&&Math.pow(p.x-x,2)+Math.pow(p.y-y,2)+Math.pow(p.z-z,2)<=144)visited.add(p.id);}
- public void waypoint(String name,double x,double y,double z){if(!connected())return;var d=new JsonObject();d.addProperty("type","waypoint");d.addProperty("name",name);d.addProperty("x",x);d.addProperty("y",y);d.addProperty("z",z);send(d);}
+ public void waypoint(String name,double x,double y,double z){if(!connected())return;awaitingWaypoint=true;var d=new JsonObject();d.addProperty("type","waypoint");d.addProperty("name",name);d.addProperty("x",x);d.addProperty("y",y);d.addProperty("z",z);send(d);}
  public void removeWaypoint(UUID id){var d=new JsonObject();d.addProperty("type","remove_waypoint");d.addProperty("id",id.toString());send(d);}
  private volatile List<Member> members=List.of();private final ConcurrentHashMap<UUID,Mark> marks=new ConcurrentHashMap<>();
  private volatile boolean pvp,voice,muted,talking;private volatile UUID self;private volatile VoiceAudio audio;
@@ -46,9 +52,10 @@ public final class RoomService implements AutoCloseable {
  }
  public void create(UUID id,String name){join(UUID.randomUUID().toString().replace("-",""),id,name);}
  private void receive(JsonObject d){switch(d.get("type").getAsString()){
-  case "waypoints"->{var list=new ArrayList<Waypoint>();for(var e:d.getAsJsonArray("points")){var p=e.getAsJsonObject();list.add(new Waypoint(UUID.fromString(p.get("id").getAsString()),UUID.fromString(p.get("owner").getAsString()),p.get("name").getAsString(),p.get("world").getAsString(),p.get("x").getAsDouble(),p.get("y").getAsDouble(),p.get("z").getAsDouble()));if(list.size()==24)break;}waypoints=List.copyOf(list);}
+  case "chat"->{String text=d.get("text").getAsString();if(text.length()<=256)chatListener.accept(new ChatMessage(UUID.fromString(d.get("id").getAsString()),d.get("name").getAsString(),text));}
+  case "waypoints"->{var list=new ArrayList<Waypoint>();for(var e:d.getAsJsonArray("points")){var p=e.getAsJsonObject();list.add(new Waypoint(UUID.fromString(p.get("id").getAsString()),UUID.fromString(p.get("owner").getAsString()),p.get("name").getAsString(),p.get("world").getAsString(),p.get("x").getAsDouble(),p.get("y").getAsDouble(),p.get("z").getAsDouble()));if(list.size()==24)break;}boolean created=awaitingWaypoint&&list.stream().anyMatch(p->p.owner().equals(self)&&waypoints.stream().noneMatch(old->old.id().equals(p.id())));waypoints=List.copyOf(list);if(created){awaitingWaypoint=false;markerFeedback.run();}}
   case "members"->{var list=new ArrayList<Member>();for(var e:d.getAsJsonArray("members")){var m=e.getAsJsonObject();list.add(new Member(UUID.fromString(m.get("id").getAsString()),m.get("name").getAsString(),m.get("pvp").getAsBoolean(),m.get("voice").getAsBoolean(),m.has("muted")&&m.get("muted").getAsBoolean(),m.has("speaking")&&m.get("speaking").getAsBoolean(),m.get("world").getAsString()));if(list.size()==16)break;}members=List.copyOf(list);}
-  case "mark"->{UUID id=UUID.fromString(d.get("id").getAsString());marks.put(id,new Mark(id,d.get("name").getAsString(),d.get("world").getAsString(),d.get("x").getAsDouble(),d.get("y").getAsDouble(),d.get("z").getAsDouble(),System.nanoTime()));}
+  case "mark"->{UUID id=UUID.fromString(d.get("id").getAsString());marks.put(id,new Mark(id,d.get("name").getAsString(),d.get("world").getAsString(),d.get("x").getAsDouble(),d.get("y").getAsDouble(),d.get("z").getAsDouble(),System.nanoTime()));if(id.equals(self))markerFeedback.run();}
  }}
  private void send(JsonObject d){var ws=socket;if(ws!=null)ws.sendText(d.toString(),true).exceptionally(e->null);}
  private void settings(){var d=new JsonObject();d.addProperty("type","settings");d.addProperty("pvp",pvp);d.addProperty("voice",voice);d.addProperty("muted",muted);d.addProperty("speaking",voice&&!muted&&talking);d.addProperty("world",world);send(d);}
@@ -57,7 +64,7 @@ public final class RoomService implements AutoCloseable {
  public void mute(boolean value){muted=value;settings();}public void talking(boolean value){if(talking!=value){talking=value;if(voice)settings();}}
  public void voice(boolean value){voice=value&&connected();if(!voice){var a=audio;audio=null;if(a!=null)a.close();}else if(audio==null){audio=new VoiceAudio();audio.start();}settings();}
  public void mark(double x,double y,double z){if(!connected()||world.isEmpty())return;var d=new JsonObject();d.addProperty("type","mark");d.addProperty("x",x);d.addProperty("y",y);d.addProperty("z",z);send(d);}
- public void leave(){generation++;var ws=socket;socket=null;if(ws!=null)ws.sendClose(1000,"Left room").exceptionally(e->null);voice(false);members=List.of();marks.clear();waypoints=List.of();visited.clear();code="";status="Не в комнате";pvp=false;talking=false;}
+ public void leave(){awaitingWaypoint=false;generation++;var ws=socket;socket=null;if(ws!=null)ws.sendClose(1000,"Left room").exceptionally(e->null);voice(false);members=List.of();marks.clear();waypoints=List.of();visited.clear();code="";status="Не в комнате";pvp=false;talking=false;}
  public void close(){leave();}
  private final class VoiceAudio implements AutoCloseable {
   private final AudioFormat format=AudioDevices.FORMAT;
@@ -66,7 +73,7 @@ public final class RoomService implements AutoCloseable {
   void start(){Thread t=new Thread(this::capture,"FreeVisuals microphone");t.setDaemon(true);t.start();Thread s=new Thread(this::play,"FreeVisuals room audio");s.setDaemon(true);s.start();}
   void receive(byte[] frame){if(frame.length!=336)return;var b=ByteBuffer.wrap(frame);UUID id=new UUID(b.getLong(),b.getLong());if(id.equals(self)||members.stream().noneMatch(m->m.id.equals(id)))return;byte[] pcm=Arrays.copyOfRange(frame,16,336);var q=queues.computeIfAbsent(id,k->new ArrayBlockingQueue<>(6));if(!q.offer(pcm)){q.poll();q.offer(pcm);}}
   void capture(){try{if(!running)return;mic=(TargetDataLine)devices.open(true);mic.open(format,3200);mic.start();byte[] pcm=new byte[320];while(running){int n=0;while(running&&n<320){int got=mic.read(pcm,n,320-n);if(got<1)break;n+=got;}if(!running)break;var ws=socket;if(n==320&&voice&&!muted&&talking&&ws!=null)ws.sendBinary(ByteBuffer.wrap(pcm.clone()),true).get(2,TimeUnit.SECONDS);}}catch(Exception e){if(running){mute(true);status="Микрофон недоступен · проверь разрешения";}}finally{var m=mic;if(m!=null)m.close();}}
-  void play(){try{if(!running)return;output=(SourceDataLine)devices.open(false);output.open(format,3200);output.start();while(running){int[] sum=new int[160];for(var entry:queues.entrySet()){if(members.stream().noneMatch(m->m.id.equals(entry.getKey()))){queues.remove(entry.getKey());continue;}byte[] frame=entry.getValue().poll();if(frame==null)continue;var b=ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN);for(int i=0;i<160;i++)sum[i]+=b.getShort();}var out=ByteBuffer.allocate(320).order(ByteOrder.LITTLE_ENDIAN);for(int v:sum)out.putShort((short)Math.clamp(v,-32768,32767));output.write(out.array(),0,320);}}catch(Exception e){if(running)status="Аудиовыход недоступен";}finally{var o=output;if(o!=null)o.close();}}
+  void play(){try{if(!running)return;output=(SourceDataLine)devices.open(false);output.open(format,3200);output.start();while(running){int[] sum=new int[160];for(var entry:queues.entrySet()){if(members.stream().noneMatch(m->m.id.equals(entry.getKey()))){queues.remove(entry.getKey());continue;}byte[] frame=entry.getValue().poll();if(frame==null)continue;var b=ByteBuffer.wrap(frame).order(ByteOrder.LITTLE_ENDIAN);for(int i=0;i<160;i++)sum[i]+=VoiceGain.scale(b.getShort(),devices.volume(entry.getKey()));}var out=ByteBuffer.allocate(320).order(ByteOrder.LITTLE_ENDIAN);for(int v:sum)out.putShort(VoiceGain.limit(v));output.write(out.array(),0,320);}}catch(Exception e){if(running)status="Аудиовыход недоступен";}finally{var o=output;if(o!=null)o.close();}}
   public void close(){running=false;var m=mic;if(m!=null){m.stop();m.close();}var o=output;if(o!=null){o.stop();o.close();}queues.clear();}
  }
 }

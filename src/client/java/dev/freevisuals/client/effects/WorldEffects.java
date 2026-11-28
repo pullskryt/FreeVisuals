@@ -74,6 +74,7 @@ public final class WorldEffects {
                 ring(direction,right,up,size,.08f*size,tint,4,false);ring(direction,right,up,size*1.3f,.022f*size,tint,32,false);
                 geometry.line(new Vector3f(direction).fma(-size*2.3f,up),new Vector3f(direction).fma(-size*1.4f,up),.06f*size,tint);
             }glDisable(GL_DEPTH_TEST);mesh.draw(geometry,new Matrix4f(projection).mul(view),0);glEnable(GL_DEPTH_TEST);}
+            if(roomMarks)RoomMarkerLabels.render(projection,view);
             if(cosmetics)dev.freevisuals.client.cosmetic.Cosmetics.render(projection,view);
             if(pet)try(var petState=new GlassRenderer.State()){PET_PASS.render(()->dev.freevisuals.client.cosmetic.Pets.render(projection,view));}
             if(lyrics)WorldMusicText.render(projection,view);

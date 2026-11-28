@@ -50,7 +50,7 @@ public final class Cosmetics {
         }
         if(s.enabled("cosmeticHeadpiece")){
             int color=s.integer("headpieceColor"),accent=s.enabled("headpieceAccent")?s.accent():color;
-            for(int style=0;style<3;style++){if(style!=s.integer("headpieceStyle")&&!s.enabled(new String[]{"headHalo","headHorns","headCrown"}[style]))continue;Key key=new Key(style,color,accent,0);
+            for(int style=0;style<5;style++){if(style!=s.integer("headpieceStyle")&&(style>=3||!s.enabled(new String[]{"headHalo","headHorns","headCrown"}[style])))continue;Key key=new Key(style,color,accent,0);
             if(HEADS.size()>64)HEADS.clear();head=HEADS.computeIfAbsent(key,k->CosmeticModels.headpiece(k.style,k.a,k.b));
             float size=(float)s.value("headpieceSize")/100,spin=pose.time()*(float)s.value("headpieceMotion")/100*.25f;
             Matrix4f matrix=new Matrix4f(pv).mul(pose.head()).translate(0,(float)s.value("headpieceOffset")/100,0).scale(size);

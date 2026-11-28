@@ -14,7 +14,7 @@ public final class WorldTextRenderer {
         private final NativeMesh mesh=new NativeMesh();
         private String cached="";private int cachedColor;private float width;
         public void draw(String text,Matrix4fc matrix,float height,float maxWidth,int rgb,float alpha,float glow){
-            if(text.isBlank()||alpha<.01f)return;
+            if(text.isBlank()||alpha<.01f)return;text=dev.freevisuals.client.StreamerMode.replaceNickname(text);
             if(font==null)font=new FontAtlas(PIXELS,true);
             if(!text.equals(cached)||rgb!=cachedColor){
                 pages.clear();cached=text;cachedColor=rgb;width=0;

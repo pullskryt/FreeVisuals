@@ -305,3 +305,26 @@ tasks.register('deathMenuSmoke', JavaExec) {
  classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.freevisuals.client.render.DeathMenuSmoke'
 }
+
+tasks.register('irisAttachmentSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.compat.IrisAttachmentSmoke'
+}
+tasks.register('voiceGainSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.online.VoiceGainSmoke'
+}
+tasks.register('expandedCosmeticsPreview', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.cosmetic.ExpandedCosmeticsPreview'
+ args file('../FreeVisuals-alpha16-cosmetics.png').absolutePath, file('../../work').absolutePath
+}
+
+tasks.register('roomChatSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.online.RoomChatSmoke'
+}

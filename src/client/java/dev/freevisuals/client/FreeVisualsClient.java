@@ -68,7 +68,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         LOG.info("FreeVisuals initialized for Minecraft 1.21.11 / Fabric. Open with RIGHT SHIFT.");
     }
     private static void onClientStarted(Minecraft client){
-        ROOMS=new dev.freevisuals.client.online.RoomService();
+        ROOMS=new dev.freevisuals.client.online.RoomService();ROOMS.markerFeedback(()->client.execute(dev.freevisuals.client.ui.UiSounds::marker));ROOMS.chatListener(message->client.execute(()->client.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("[FV Комната] ").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE).append(net.minecraft.network.chat.Component.literal(message.name()+": ").withStyle(net.minecraft.ChatFormatting.WHITE)).append(net.minecraft.network.chat.Component.literal(message.text()).withStyle(net.minecraft.ChatFormatting.GRAY)))));
         PRESENCE=new dev.freevisuals.client.presence.DiscordPresence();
         ONLINE=new dev.freevisuals.client.online.OnlineService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
         MUSIC=new MusicService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
@@ -112,7 +112,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         if(Boolean.getBoolean("freevisuals.test.open")&&!testOpened&&c.screen instanceof TitleScreen){testOpened=true;c.setScreen(new GlassScreen(c.screen));}
     }
     public static boolean safeSave(){try{CONFIG.save();return true;}catch(RuntimeException e){LOG.error("FreeVisuals could not save",e);return false;}}
-    public static boolean dialogHidesHud(){var screen=Minecraft.getInstance().screen;return screen instanceof dev.freevisuals.client.ui.RoomsScreen||screen instanceof dev.freevisuals.client.ui.OnlineSettingsScreen||screen instanceof dev.freevisuals.client.ui.AudioSettingsScreen||screen instanceof dev.freevisuals.client.ui.WaypointsScreen||screen instanceof net.minecraft.client.gui.screens.DeathScreen;}
+    public static boolean dialogHidesHud(){var screen=Minecraft.getInstance().screen;return screen instanceof dev.freevisuals.client.ui.RoomsScreen||screen instanceof dev.freevisuals.client.ui.OnlineSettingsScreen||screen instanceof dev.freevisuals.client.ui.AudioSettingsScreen||screen instanceof dev.freevisuals.client.ui.MemberAudioScreen||screen instanceof dev.freevisuals.client.ui.WaypointsScreen||screen instanceof net.minecraft.client.gui.screens.DeathScreen;}
     public static void render(){
         if(CONFIG==null||renderFailed)return;var c=Minecraft.getInstance();if(c.getWindow().getWidth()<1||c.getWindow().getHeight()<1)return;
         dev.freevisuals.client.render.GlassShards.prune();

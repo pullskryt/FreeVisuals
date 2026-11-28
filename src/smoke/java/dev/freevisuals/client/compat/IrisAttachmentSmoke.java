@@ -1,0 +1,11 @@
+package dev.freevisuals.client.compat;
+import dev.freevisuals.client.cosmetic.AttachmentPassGate;import org.joml.Matrix4f;import org.joml.Vector3f;import java.util.function.BooleanSupplier;
+public final class IrisAttachmentSmoke {
+ public static final class TestApi {public boolean shadow;public boolean isRenderingShadowPass(){return shadow;}}
+ public static void main(String[] args)throws Exception{var api=new TestApi();BooleanSupplier shadow=ShaderCompatibility.query(TestApi.class,api);var gate=new AttachmentPassGate();
+  for(int frame=0;frame<60;frame++){gate.beginFrame();Matrix4f actual=null;api.shadow=true;var sun=new Matrix4f().rotateY(frame*.2f).translate(40,-60,90);if(gate.claim(7,shadow.getAsBoolean()))actual=sun;api.shadow=false;var main=new Matrix4f().translate(1.2f,.8f,-3).rotateY(.3f);if(gate.claim(7,shadow.getAsBoolean()))actual=main;if(actual==null||actual.transformPosition(new Vector3f(.2f,.6f,0)).distance(main.transformPosition(new Vector3f(.2f,.6f,0)))>.00001f)throw new AssertionError("Shadow camera poisoned player attachment");if(gate.claim(7,false))throw new AssertionError("Duplicate layer captured");if(!gate.claim(8,false))throw new AssertionError("Second player missing");}
+  api.shadow=true;if(!shadow.getAsBoolean())throw new AssertionError("Iris state cached across passes");api.shadow=false;if(shadow.getAsBoolean())throw new AssertionError("Iris state stale");
+  var owner="/dev/freevisuals/client/cosmetic/AvatarAttachments.class";var node=new org.objectweb.asm.tree.ClassNode();try(var in=IrisAttachmentSmoke.class.getResourceAsStream(owner)){new org.objectweb.asm.ClassReader(in).accept(node,0);}var capture=node.methods.stream().filter(m->m.name.equals("capture")).findFirst().orElseThrow();boolean queried=false;for(var instruction:capture.instructions)if(instruction instanceof org.objectweb.asm.tree.MethodInsnNode call&&call.owner.equals("dev/freevisuals/client/compat/ShaderCompatibility")&&call.name.equals("shadowPass"))queried=true;if(!queried)throw new AssertionError("Live attachment hook bypasses pass check");
+  System.out.println("IRIS_ATTACHMENT_OK changing shadow camera cannot claim main-view poses; per-pass optional API query; duplicate layers and remote players; Minecraft not launched");
+ }
+}
