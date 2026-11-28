@@ -164,6 +164,7 @@ public final class Catalog {
         new Page("helpers", "Визуальные помощники", "Прицел, камера и видимые границы.", false, 1, List.of(
             group("Прицел и границы",
                 toggle("uncappedFps", "Uncapped FPS", "Снимает ограничение кадров и отключает VSync", true),
+                toggle("autoSprint", "AutoSprint", "Автоматический бег при движении вперёд", false),
                 toggle("crosshair", "Custom Crosshair", "Заменяет стандартный прицел", false),
                 choice("crosshairShape", "Форма прицела", "", 0, "Перекрестие", "Точка", "Кольцо"),
                 range("crosshairSize", "Размер прицела", "", 11, 5, 25, 1),
@@ -277,7 +278,8 @@ public final class Catalog {
                 toggle("uiSounds", "Звуки интерфейса", "Тихий звук при нажатии", true),
                 toggle("animations", "Микроанимации", "Пружины и появление снизу", true),
                 toggle("magnetic", "Магнитные кнопки", "Лёгкое притяжение к курсору", true)))) ,
-        new Page("presets", "Пресеты", "Твои настройки сохраняются между запусками.", true, 5, List.of())
+        new Page("presets", "Пресеты", "Твои настройки сохраняются между запусками.", true, 5, List.of()),
+        new Page("rooms", "Комнаты", "Метки и голос друзей", true, 8, List.of())
     );
     public static Stream<Option> options() { return PAGES.stream().flatMap(p -> p.groups.stream()).flatMap(g -> g.options.stream()); }
     public static Option find(String key) { return options().filter(o -> o.key().equals(key)).findFirst().orElseThrow(); }

@@ -85,7 +85,7 @@ public final class GlassScreen extends Screen {
     private int accent(){return 0xFF000000|settings.accent();}
     private void add(float x,float y,float w,float h,Runnable run){if(clippingContent){float top=Math.max(y,clipTop),bottom=Math.min(y+h,clipBottom);if(bottom<=top)return;y=top;h=bottom-top;}hits.add(new Hit(x,y,w,h,run,null));}
     private boolean hover(float x,float y,float w,float h){return mouseX>=x&&mouseX<=x+w&&mouseY>=y&&mouseY<=y+h;}
-    private void changePage(Catalog.Page next){search("");searchFocused=false;page=next;scroll=scrollTarget=0;popup=null;listening=null;selectedModule=null;editingColor=null;lastPage=System.nanoTime();if(next.id().equals("presets"))settings.invalidatePresets();}
+    private void changePage(Catalog.Page next){if(next.id().equals("rooms")){minecraft.setScreen(new RoomsScreen(this));return;}search("");searchFocused=false;page=next;scroll=scrollTarget=0;popup=null;listening=null;selectedModule=null;editingColor=null;lastPage=System.nanoTime();if(next.id().equals("presets"))settings.invalidatePresets();}
     private void commit(){message=FreeVisualsClient.safeSave()?"Настройки сохранены":"Не удалось сохранить настройки";}
     public void drawNative(GlassRenderer r){
         long now=System.nanoTime();float dt=Math.min(.05f,(now-previous)/1e9f);previous=now;frameDt=dt;animate(dt);

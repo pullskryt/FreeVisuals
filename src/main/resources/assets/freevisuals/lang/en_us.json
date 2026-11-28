@@ -4,5 +4,7 @@
   "key.freevisuals.menu": "Open FreeVisuals",
   "key.freevisuals.zoom": "Zoom",
   "key.freevisuals.freelook": "Freelook",
-  "key.freevisuals.watermark": "Toggle watermark"
+  "key.freevisuals.watermark": "Toggle watermark",
+  "key.freevisuals.room_talk": "Room: push to talk",
+  "key.freevisuals.room_mark": "Room: place marker"
 }

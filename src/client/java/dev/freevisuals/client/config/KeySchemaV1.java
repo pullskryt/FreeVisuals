@@ -82,7 +82,8 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("ψ",List.of("fakeHealth","fakeDamage","fakeInfiniteTotems")),
         new ConfigKey.Feature("ω",List.of("targetEsp","targetEspStyle","targetEspCrystals","targetEspSize","targetEspSpeed","targetEspOpacity","targetEspThreads","targetEspAccent","targetEspColor")),
         new ConfigKey.Feature("Ж",List.of("targetLinger","targetFade")),
-        new ConfigKey.Feature("И",List.of("online","onlineBadge","onlineCosmetics","onlineRange"))
+        new ConfigKey.Feature("И",List.of("online","onlineBadge","onlineCosmetics","onlineRange")),
+        new ConfigKey.Feature("Й",List.of("autoSprint"))
     );
     private KeySchemaV1(){}
 }

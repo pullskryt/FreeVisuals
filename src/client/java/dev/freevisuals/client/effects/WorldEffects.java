@@ -43,7 +43,7 @@ public final class WorldEffects {
     public static void render(Matrix4fc projection,Matrix4fc view){
         var c=Minecraft.getInstance();var settings=FreeVisualsClient.CONFIG;
         boolean live=settings.enabled("livePet");if(!settings.enabled("cosmeticPet")||petMode!=live){PET_PASS.reset();dev.freevisuals.client.cosmetic.Pets.reset();petMode=live;}
-        boolean targetEsp=TargetEsp.prepare(c),lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.any();if(effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet&&!targetEsp)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
+        boolean targetEsp=TargetEsp.prepare(c),lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.any();boolean roomMarks=FreeVisualsClient.ROOMS!=null&&!FreeVisualsClient.ROOMS.marks().isEmpty();if(effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet&&!targetEsp&&!roomMarks)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
         try(var saved=new GlassRenderer.State()){
             if(fbo==0)fbo=glGenFramebuffers();glBindFramebuffer(GL_FRAMEBUFFER,fbo);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color.glId(),0);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,depth.glId(),0);glDrawBuffer(GL_COLOR_ATTACHMENT0);glViewport(0,0,target.width,target.height);
             if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)return;
@@ -59,6 +59,14 @@ public final class WorldEffects {
                 }
             }
             if(trail.size()>1){Trail previous=null;for(Trail point:trail){if(previous!=null){float t=Math.clamp((now-point.born)/(float)(FreeVisualsClient.CONFIG.value("trailLife")*1e6),0,1);int tint=((int)((1-t)*150)<<24)|rgb;geometry.line(relative(previous.point,camera),relative(point.point,camera),(float)FreeVisualsClient.CONFIG.value("trailWidth")/100,tint);}previous=point;}}
+            if(roomMarks)for(var mark:FreeVisualsClient.ROOMS.marks()){
+                if(!mark.world().equals(c.level.dimension().identifier().toString()))continue;
+                Vec3 point=new Vec3(mark.x(),mark.y()+.1,mark.z());if(point.distanceToSqr(camera)>262144)continue;
+                Vector3f base=relative(point,camera);float pulse=.3f+.04f*(float)Math.sin(now/3e8);int tint=0xDD000000|rgb;
+                geometry.line(base,new Vector3f(base).add(0,2,0),.035f,tint);
+                ring(new Vector3f(base).add(0,2.3f,0),right,up,pulse,.025f,tint,4,false);
+                ring(base,new Vector3f(1,0,0),new Vector3f(0,0,1),.45f,.025f,tint,32,false);
+            }
             mesh.draw(geometry,new Matrix4f(projection).mul(view),0);
             if(cosmetics)dev.freevisuals.client.cosmetic.Cosmetics.render(projection,view);
             if(pet)try(var petState=new GlassRenderer.State()){PET_PASS.render(()->dev.freevisuals.client.cosmetic.Pets.render(projection,view));}

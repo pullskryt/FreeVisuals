@@ -280,3 +280,10 @@ tasks.register('hudVertexSmoke', JavaExec) {
  classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.freevisuals.client.render.HudVertexSmoke'
 }
+
+tasks.register('roomSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.online.RoomSmoke'
+ args providers.gradleProperty('roomEndpoint').getOrElse('ws://127.0.0.1:8789')
+}

@@ -27,7 +27,9 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static final Logger LOG=LoggerFactory.getLogger("FreeVisuals");
     public static Settings CONFIG;
     public static final GlassRenderer RENDERER=new GlassRenderer();
-    public static KeyMapping MENU,ZOOM,WATERMARK,FREELOOK;
+    public static KeyMapping MENU,ZOOM,WATERMARK,FREELOOK,ROOM_TALK,ROOM_MARK;
+    public static dev.freevisuals.client.online.RoomService ROOMS;
+    private static boolean markDown;
     public static MusicService MUSIC;
     public static dev.freevisuals.client.online.OnlineService ONLINE;
     private static long onlineSampled;
@@ -50,13 +52,15 @@ public final class FreeVisualsClient implements ClientModInitializer {
         ZOOM=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.zoom",InputConstants.Type.KEYSYM,CONFIG.zoomKey,category));
         WATERMARK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.watermark",InputConstants.Type.KEYSYM,CONFIG.watermarkKey,category));
         FREELOOK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.freelook",InputConstants.Type.KEYSYM,CONFIG.freelookKey,category));
+        ROOM_TALK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.room_talk",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_B,category));
+        ROOM_MARK=KeyBindingHelper.registerKeyBinding(new KeyMapping("key.freevisuals.room_mark",InputConstants.Type.KEYSYM,GLFW.GLFW_KEY_P,category));
         ClientTickEvents.END_CLIENT_TICK.register(FreeVisualsClient::tick);
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES).registerReloadListener(new net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener(){
             public Identifier getFabricId(){return Identifier.fromNamespaceAndPath("freevisuals","item_icons");}
             public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager){dev.freevisuals.client.render.ItemIcons.invalidate();}
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(FreeVisualsClient::onClientStarted);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(ROOMS!=null)ROOMS.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
         AttackEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
             if(world.isClientSide()&&player==Minecraft.getInstance().player)dev.freevisuals.client.effects.CombatEffects.attack(entity);
             return InteractionResult.PASS;
@@ -64,6 +68,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         LOG.info("FreeVisuals initialized for Minecraft 1.21.11 / Fabric. Open with RIGHT SHIFT.");
     }
     private static void onClientStarted(Minecraft client){
+        ROOMS=new dev.freevisuals.client.online.RoomService();
         PRESENCE=new dev.freevisuals.client.presence.DiscordPresence();
         ONLINE=new dev.freevisuals.client.online.OnlineService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
         MUSIC=new MusicService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
@@ -79,6 +84,10 @@ public final class FreeVisualsClient implements ClientModInitializer {
         FakePlayers.tick(c);
         dev.freevisuals.client.cosmetic.Rooster.tick(c);
         Freelook.update(c);
+        if(ROOMS!=null){
+            if(c.level==null||c.player==null){if(ROOMS.connected())ROOMS.leave();}
+            else {ROOMS.world(c.level.dimension().identifier().toString());ROOMS.talking(c.screen==null&&ROOM_TALK.isDown());boolean down=c.screen==null&&ROOM_MARK.isDown();if(down&&!markDown){var hit=c.hitResult;var pos=hit==null?c.player.position():hit.getLocation();ROOMS.mark(pos.x,pos.y,pos.z);}markDown=down;}
+        }
         if(ONLINE!=null&&System.nanoTime()-onlineSampled>1_000_000_000L){
             onlineSampled=System.nanoTime();var ids=new java.util.LinkedHashSet<java.util.UUID>();
             if(c.level!=null&&c.player!=null)c.level.players().stream().filter(p->p!=c.player).sorted(java.util.Comparator.comparingDouble(p->p.distanceToSqr(c.player))).limit(64).forEach(p->ids.add(p.getUUID()));
@@ -88,6 +97,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         ChatMacros.tick(c);
         dev.freevisuals.client.effects.WorldEffects.tick(c);
         if(PRESENCE!=null)PRESENCE.configure(CONFIG.enabled("discordPresence")&&!(StreamerMode.active()&&CONFIG.enabled("streamerDiscord")),CONFIG.discordApplicationId,CONFIG.discordAssetKey,c.level==null?dev.freevisuals.client.presence.DiscordPresence.Scene.MENU:c.hasSingleplayerServer()?dev.freevisuals.client.presence.DiscordPresence.Scene.SINGLEPLAYER:dev.freevisuals.client.presence.DiscordPresence.Scene.MULTIPLAYER);
+        if(CONFIG.enabled("autoSprint") && c.player!=null && c.screen==null && c.options.keyUp.isDown() && !c.player.isCrouching() && !c.player.isUsingItem() && !c.player.horizontalCollision && c.player.getFoodData().getFoodLevel()>6) c.player.setSprinting(true);
         if(MUSIC!=null)MUSIC.configure(CONFIG.enabled("musicPlayer")||CONFIG.enabled("worldMusicText"),CONFIG.enabled("onlineLyrics"));
         int menuKey=KeyBindingHelper.getBoundKeyOf(MENU).getValue(),zoomKey=KeyBindingHelper.getBoundKeyOf(ZOOM).getValue(),watermarkKey=KeyBindingHelper.getBoundKeyOf(WATERMARK).getValue(),freelookKey=KeyBindingHelper.getBoundKeyOf(FREELOOK).getValue();
         if(menuKey!=CONFIG.menuKey||zoomKey!=CONFIG.zoomKey||watermarkKey!=CONFIG.watermarkKey||freelookKey!=CONFIG.freelookKey){CONFIG.menuKey=menuKey;CONFIG.zoomKey=zoomKey;CONFIG.watermarkKey=watermarkKey;CONFIG.freelookKey=freelookKey;safeSave();}
