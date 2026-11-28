@@ -19,6 +19,7 @@ public final class CombatEffects {
         if(!local&&packet.sourceCauseId()<0&&now-attacks.getOrDefault(target.getId(),0L)<1_500_000_000L)local=true;
         attacks.remove(target.getId());if(!local){credits.remove(target.getId());return;}credits.put(target.getId(),now);
         var s=FreeVisualsClient.CONFIG;dev.freevisuals.client.render.HitMarker.pulse();WorldEffects.hit(target);EffectSounds.trigger(false);
+        if(s.enabled("projectileImpact")&&packet.sourceDirectId()!=packet.sourceCauseId()){WorldEffects.spawn(WorldEffects.Kind.HIT,target.position().add(0,target.getBbHeight()*.5,0),.65,.85,2);}
         if(s.enabled("hitParticles"))for(int i=0;i<s.integer("hitParticleCount");i++)c.level.addParticle(switch(s.integer("hitParticleType")){case 1->ParticleTypes.END_ROD;case 2->ParticleTypes.HEART;default->ParticleTypes.CRIT;},target.getX()+(Math.random()-.5)*target.getBbWidth(),target.getY()+target.getBbHeight()*.5,target.getZ()+(Math.random()-.5)*target.getBbWidth(),(Math.random()-.5)*.12,Math.random()*.1,(Math.random()-.5)*.12);
     }
     public static void fakeHit(Entity entity){dev.freevisuals.client.render.HitMarker.pulse();WorldEffects.hit(entity);EffectSounds.trigger(false);}

@@ -66,7 +66,7 @@ public final class GlassRenderer {
         oldYaw=yaw;oldPitch=pitch;oldX=x;oldZ=z;
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,scene);glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,width,height);
         float mix=historyReady&&config.enabled("motionBlurEnabled")?(float)config.value("motionBlur")/100*velocity*.78f:0;
-        glDisable(GL_BLEND);use(post);bind(scene,0,"Scene",post);bind(history,1,"History",post);u1(post,"HistoryMix",mix);u1(post,"Saturation",config.enabled("colorCorrection")?(float)config.value("saturation")/100:1);full(post,width,height);glEnable(GL_BLEND);
+        glDisable(GL_BLEND);use(post);bind(scene,0,"Scene",post);bind(history,1,"History",post);u1(post,"HistoryMix",mix);u1(post,"Saturation",dev.freevisuals.client.effects.KillOverlay.active()?0:config.enabled("colorCorrection")?(float)config.value("saturation")/100:1);full(post,width,height);glEnable(GL_BLEND);
         glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,history);glCopyTexSubImage2D(GL_TEXTURE_2D,0,0,0,0,0,width,height);historyReady=true;
     }
     private static float wrap(float n){return (n+540)%360-180;}

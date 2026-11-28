@@ -85,7 +85,15 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("И",List.of("online","onlineBadge","onlineCosmetics","onlineRange")),
         new ConfigKey.Feature("Й",List.of("autoSprint")),
         new ConfigKey.Feature("Л",List.of("roomHud")),
-        new ConfigKey.Feature("М",List.of("autoRespawn","respawnDelay","customDeathMenu"))
+        new ConfigKey.Feature("М",List.of("autoRespawn","respawnDelay","customDeathMenu")),
+        new ConfigKey.Feature("Н",List.of("freecam","freecamSpeed")),
+        new ConfigKey.Feature("О",List.of("pearlBind")),
+        new ConfigKey.Feature("П",List.of("trajectories","trajectorySeconds")),
+        new ConfigKey.Feature("Р",List.of("projectileImpact")),
+        new ConfigKey.Feature("С",List.of("auctionWatch")),
+        new ConfigKey.Feature("Т",List.of("uno")),
+        new ConfigKey.Feature("У",List.of("mediaHud","mediaWidth","mediaOpacity")),
+        new ConfigKey.Feature("Ф",List.of("roomTalkMode"))
     );
     private KeySchemaV1(){}
 }

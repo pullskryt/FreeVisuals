@@ -328,3 +328,22 @@ tasks.register('roomChatSmoke', JavaExec) {
  classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.freevisuals.client.online.RoomChatSmoke'
 }
+
+tasks.register('alphaSeventeenSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.uno.AlphaSeventeenSmoke'
+}
+
+tasks.register('unoRelaySmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.online.UnoRelaySmoke'
+}
+
+tasks.register('mediaSeventeenSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.MediaSeventeenSmoke'
+ args file('../media17').absolutePath
+}

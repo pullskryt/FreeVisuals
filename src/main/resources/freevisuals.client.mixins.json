@@ -23,6 +23,8 @@
     "CosmeticCapeMixin",
     "CosmeticElytraMixin",
     "CameraMixin",
+    "FreecamInputMixin",
+    "FreecamInteractionMixin",
     "ItemTintMixin",
     "GuiItemTintMixin",
     "EquipmentLayerRendererMixin",

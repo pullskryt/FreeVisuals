@@ -25,10 +25,10 @@ public final class WorldEffects {
     private static int fbo;
     private static final RenderPassGuard PET_PASS=new RenderPassGuard(error->FreeVisualsClient.LOG.error("Pet pass disabled after an error; other cosmetics remain active. Toggle the pet or Live Pet to retry.",error));
     private static boolean petMode;
-    public static void reset(){effects.clear();trail.clear();lastPosition=null;grounded=false;particleBudget=0;CombatEffects.reset();WorldMusicText.reset();dev.freevisuals.client.cosmetic.Pets.reset();PET_PASS.reset();}
+    public static void reset(){KillOverlay.reset();DeathFragments.reset();effects.clear();trail.clear();lastPosition=null;grounded=false;particleBudget=0;CombatEffects.reset();WorldMusicText.reset();dev.freevisuals.client.cosmetic.Pets.reset();PET_PASS.reset();}
     public static void spawn(Kind kind,Vec3 position,double life,double size,int style){if(effects.size()>=192)effects.removeFirst();effects.add(new Effect(kind,position,System.nanoTime(),life,size,style,random.nextInt()));}
     public static void hit(Entity target){var s=FreeVisualsClient.CONFIG;if(s.enabled("hitEffects"))spawn(Kind.HIT,target.position().add(0,target.getBbHeight()*.56,0),s.value("hitEffectLife")/1000,s.value("hitEffectSize")/100,s.integer("hitEffectStyle"));}
-    public static void kill(Entity target){var s=FreeVisualsClient.CONFIG;if(s.enabled("killEffects"))spawn(Kind.KILL,target.position().add(0,target.getBbHeight()*.5,0),s.value("killEffectLife")/1000,s.value("killEffectSize")/100,s.integer("killEffectStyle"));}
+    public static void kill(Entity target){var s=FreeVisualsClient.CONFIG;if(s.enabled("killEffects")){if(s.integer("killEffectStyle")==3)DeathFragments.spawn(target);if(s.integer("killEffectStyle")==4)KillOverlay.trigger();}if(s.enabled("killEffects"))spawn(Kind.KILL,target.position().add(0,target.getBbHeight()*.5,0),s.value("killEffectLife")/1000,s.value("killEffectSize")/100,s.integer("killEffectStyle"));}
     public static void tick(Minecraft c){
         if(c.level!=level){level=c.level;reset();}if(c.player==null||c.level==null)return;var s=FreeVisualsClient.CONFIG;long now=System.nanoTime();Vec3 p=c.player.position();
         if(lastPosition!=null&&p.distanceToSqr(lastPosition)>64){trail.clear();grounded=c.player.onGround();}
@@ -39,11 +39,11 @@ public final class WorldEffects {
         if(s.enabled("worldParticles")){particleBudget+=s.value("particleDensity")/20;int count=(int)particleBudget;particleBudget-=count;for(int i=0;i<count;i++){double r=s.value("particleRadius"),a=random.nextDouble()*Math.PI*2,d=Math.sqrt(random.nextDouble())*r;spawn(Kind.PARTICLE,p.add(Math.cos(a)*d,.1+random.nextDouble()*4,Math.sin(a)*d),2+random.nextDouble()*2,.025+random.nextDouble()*.035,0);}}
         CombatEffects.tick();
     }
-    private static boolean enabled(Kind kind,dev.freevisuals.client.config.Settings s){return s.enabled(switch(kind){case TOTEM->"totemEffect";case HIT->"hitEffects";case KILL->"killEffects";case JUMP->"jumpCircles";case PARTICLE->"worldParticles";});}
+    private static boolean enabled(Kind kind,dev.freevisuals.client.config.Settings s){return kind==Kind.HIT&&s.enabled("projectileImpact")||s.enabled(switch(kind){case TOTEM->"totemEffect";case HIT->"hitEffects";case KILL->"killEffects";case JUMP->"jumpCircles";case PARTICLE->"worldParticles";});}
     public static void render(Matrix4fc projection,Matrix4fc view){
         var c=Minecraft.getInstance();var settings=FreeVisualsClient.CONFIG;
         boolean live=settings.enabled("livePet");if(!settings.enabled("cosmeticPet")||petMode!=live){PET_PASS.reset();dev.freevisuals.client.cosmetic.Pets.reset();petMode=live;}
-        boolean targetEsp=TargetEsp.prepare(c),lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.any();boolean roomMarks=FreeVisualsClient.ROOMS!=null&&(!FreeVisualsClient.ROOMS.marks().isEmpty()||!FreeVisualsClient.ROOMS.visibleWaypoints().isEmpty());if(effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet&&!targetEsp&&!roomMarks)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
+        boolean targetEsp=TargetEsp.prepare(c),lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.any();boolean roomMarks=FreeVisualsClient.ROOMS!=null&&(!FreeVisualsClient.ROOMS.marks().isEmpty()||!FreeVisualsClient.ROOMS.visibleWaypoints().isEmpty());if(!Trajectories.enabled()&&!DeathFragments.active()&&effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet&&!targetEsp&&!roomMarks)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
         try(var saved=new GlassRenderer.State()){
             if(fbo==0)fbo=glGenFramebuffers();glBindFramebuffer(GL_FRAMEBUFFER,fbo);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color.glId(),0);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,depth.glId(),0);glDrawBuffer(GL_COLOR_ATTACHMENT0);glViewport(0,0,target.width,target.height);
             if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)return;
@@ -55,7 +55,7 @@ public final class WorldEffects {
                     case JUMP->{ring(center,new Vector3f(1,0,0),new Vector3f(0,0,1),size,.026f,tint,e.style==2?24:64,e.style==2);if(e.style==1)ring(new Vector3f(center).add(0,.035f,0),new Vector3f(1,0,0),new Vector3f(0,0,1),size*.73f,.018f,tint,64,false);}
                     case PARTICLE->{center.y+=(float)age*.18f;float a=(float)Math.sin(Math.PI*t);star(center,right,up,(float)e.size,a,tint);}
                     case HIT->{if(e.style==0)ring(center,right,up,size*.55f,.024f,tint,40,false);else if(e.style==1){for(int i=0;i<4;i++){float a=(float)(Math.PI/4+i*Math.PI/2);Vector3f direction=new Vector3f(right).mul((float)Math.cos(a)).fma((float)Math.sin(a),up);geometry.line(new Vector3f(center).fma(size*.15f,direction),new Vector3f(center).fma(size*.7f,direction),.025f,tint);}}else shards(e,center,right,up,(float)t,size,tint,12);}
-                    case KILL->{if(e.style==0)wings(center,right,up,size,tint);else if(e.style==1){ring(center,right,up,size,.04f,tint,64,false);ring(center,new Vector3f(1,0,0),new Vector3f(0,0,1),size*.75f,.025f,tint,64,false);}else shards(e,center,right,up,(float)t,size,tint,24);}
+                    case KILL->{if(e.style==0)wings(center,right,up,size,tint);else if(e.style==1){ring(center,right,up,size,.04f,tint,64,false);ring(center,new Vector3f(1,0,0),new Vector3f(0,0,1),size*.75f,.025f,tint,64,false);}else if(e.style==2)shards(e,center,right,up,(float)t,size,tint,24);}
                 }
             }
             if(trail.size()>1){Trail previous=null;for(Trail point:trail){if(previous!=null){float t=Math.clamp((now-point.born)/(float)(FreeVisualsClient.CONFIG.value("trailLife")*1e6),0,1);int tint=((int)((1-t)*150)<<24)|rgb;geometry.line(relative(previous.point,camera),relative(point.point,camera),(float)FreeVisualsClient.CONFIG.value("trailWidth")/100,tint);}previous=point;}}
@@ -74,6 +74,8 @@ public final class WorldEffects {
                 ring(direction,right,up,size,.08f*size,tint,4,false);ring(direction,right,up,size*1.3f,.022f*size,tint,32,false);
                 geometry.line(new Vector3f(direction).fma(-size*2.3f,up),new Vector3f(direction).fma(-size*1.4f,up),.06f*size,tint);
             }glDisable(GL_DEPTH_TEST);mesh.draw(geometry,new Matrix4f(projection).mul(view),0);glEnable(GL_DEPTH_TEST);}
+            if(Trajectories.enabled())Trajectories.render(projection,view);
+            DeathFragments.render(projection,view);
             if(roomMarks)RoomMarkerLabels.render(projection,view);
             if(cosmetics)dev.freevisuals.client.cosmetic.Cosmetics.render(projection,view);
             if(pet)try(var petState=new GlassRenderer.State()){PET_PASS.render(()->dev.freevisuals.client.cosmetic.Pets.render(projection,view));}

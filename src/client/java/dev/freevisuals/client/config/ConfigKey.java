@@ -20,7 +20,7 @@ public final class ConfigKey {
             result.append('|').append(feature.letter).append('=');boolean first=true;
             for(String key:feature.options){if(!first)result.append(',');first=false;Option option=Catalog.find(key);result.append(Long.toString(Math.round(settings.value(key)/option.step()),36));}
         }
-        JsonObject metadata=settings.snapshot();metadata.remove("settings");
+        JsonObject metadata=settings.snapshot();metadata.remove("settings");for(String local:List.of("mediaFile","skullFolder"))metadata.remove(local);
         try{
             ByteArrayOutputStream packed=new ByteArrayOutputStream();try(var stream=new DeflaterOutputStream(packed)){stream.write(JSON.toJson(metadata).getBytes(StandardCharsets.UTF_8));}
             result.append("|~=").append(Base64.getUrlEncoder().withoutPadding().encodeToString(packed.toByteArray()));

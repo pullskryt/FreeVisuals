@@ -1,12 +1,13 @@
 package dev.freevisuals.client.config;
 
 public enum HudElement {
-    WATERMARK("watermark","Ватермарка"), KEYSTROKES("keystrokes","Клавиши"),
+    MEDIA("mediaHud","Фото / видео"), WATERMARK("watermark","Ватермарка"), KEYSTROKES("keystrokes","Клавиши"),
     COORDINATES("coordinates","Координаты"), ARMOR("armor","Броня"),
     POTIONS("potions","Эффекты"), KEYBINDS("keybindHud","Кейбинды"), MUSIC("musicPlayer","Музыка"), MINI_MODEL("miniModel","Модель"), MINI_INVENTORY("miniInventory","Инвентарь"), TARGET("targetHud","Цель"), NEAR("nearHud","Near"), CPS("cpsHud","CPS"), ROOM("roomHud","Комната");
     public final String option,title;
     HudElement(String option,String title){this.option=option;this.title=title;}
     public HudPlacement defaults(){return switch(this){
+        case MEDIA->new HudPlacement(.5,.12,1,.5,0);
         case WATERMARK->new HudPlacement(.02,.025,1,0,0);
         case KEYSTROKES->new HudPlacement(.02,.94,1,0,1);
         case COORDINATES->new HudPlacement(.98,.94,1,1,1);

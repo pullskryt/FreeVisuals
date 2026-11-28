@@ -17,7 +17,7 @@ public final class Freelook {
     public static void update(Minecraft c){
         var s=FreeVisualsClient.CONFIG;if(s==null)return;
         boolean held=FreeVisualsClient.down(s.freelookKey);
-        boolean allowed=s.enabled("freelook")&&c.level!=null&&c.player!=null&&c.player.isAlive()&&!c.player.isSleeping()
+        boolean allowed=!Freecam.active()&&s.enabled("freelook")&&c.level!=null&&c.player!=null&&c.player.isAlive()&&!c.player.isSleeping()
             &&c.screen==null&&c.isWindowActive()&&c.mouseHandler.isMouseGrabbed()&&c.getCameraEntity()==c.player;
         if(active&&(!held||!allowed||owner!=c.player||boundKey!=s.freelookKey))stop(c);
         if(!active&&held&&!heldBefore&&allowed){
@@ -32,7 +32,7 @@ public final class Freelook {
     public static void stop(Minecraft c){
         perspectiveChanged();
     }
-    public static CameraType perspective(CameraType saved){return active?CameraType.THIRD_PERSON_BACK:saved;}
+    public static CameraType perspective(CameraType saved){return active||Freecam.active()?CameraType.THIRD_PERSON_BACK:saved;}
     public static void perspectiveChanged(){active=false;owner=null;}
     private Freelook(){}
 }

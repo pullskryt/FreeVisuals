@@ -1,0 +1,35 @@
+name: Build and publish FreeVisuals
+on:
+  push:
+    branches: [main]
+    paths: [gradle.properties]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: freevisuals-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and verify
+        run: bash gradlew build alphaSeventeenSmoke configKeySmoke startupSmoke roomChatSmoke voiceGainSmoke --console=plain
+      - name: Prepare release
+        id: version
+        run: |
+          curl --fail --location --retry 3 https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.16/FreeVisuals-0.7.0-alpha.16-Fabric-1.21.11.zip --output "$RUNNER_TEMP/companions.zip"
+          python3 scripts/package_release.py --previous-bundle "$RUNNER_TEMP/companions.zip"
+          echo "version=$(sed -n 's/^mod_version=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FV_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          alpha="${FV_VERSION##*alpha.}"
+          gh release create "$FV_VERSION" build/release/* --target "$GITHUB_SHA" --title "FreeVisuals $FV_VERSION" --prerelease --notes-file "docs/alpha$alpha.md"

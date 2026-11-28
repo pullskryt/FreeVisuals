@@ -29,7 +29,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static final GlassRenderer RENDERER=new GlassRenderer();
     public static KeyMapping MENU,ZOOM,WATERMARK,FREELOOK,ROOM_TALK,ROOM_MARK;
     public static dev.freevisuals.client.online.RoomService ROOMS;
-    private static boolean markDown;
+    private static boolean markDown,talkDown,talkToggled;private static int talkMode;private static String talkRoom="";
     public static MusicService MUSIC;
     public static dev.freevisuals.client.online.OnlineService ONLINE;
     private static long onlineSampled;
@@ -60,7 +60,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
             public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager){dev.freevisuals.client.render.ItemIcons.invalidate();}
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(FreeVisualsClient::onClientStarted);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(ROOMS!=null)ROOMS.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{Freecam.stop();dev.freevisuals.client.media.LocalMedia.close();Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(ROOMS!=null)ROOMS.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
         AttackEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
             if(world.isClientSide()&&player==Minecraft.getInstance().player)dev.freevisuals.client.effects.CombatEffects.attack(entity);
             return InteractionResult.PASS;
@@ -68,7 +68,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         LOG.info("FreeVisuals initialized for Minecraft 1.21.11 / Fabric. Open with RIGHT SHIFT.");
     }
     private static void onClientStarted(Minecraft client){
-        ROOMS=new dev.freevisuals.client.online.RoomService();ROOMS.markerFeedback(()->client.execute(dev.freevisuals.client.ui.UiSounds::marker));ROOMS.chatListener(message->client.execute(()->client.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("[FV Комната] ").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE).append(net.minecraft.network.chat.Component.literal(message.name()+": ").withStyle(net.minecraft.ChatFormatting.WHITE)).append(net.minecraft.network.chat.Component.literal(message.text()).withStyle(net.minecraft.ChatFormatting.GRAY)))));
+        ROOMS=new dev.freevisuals.client.online.RoomService();ROOMS.markerFeedback(()->client.execute(dev.freevisuals.client.ui.UiSounds::marker));ROOMS.chatListener(message->client.execute(()->{if(dev.freevisuals.client.uno.UnoRoom.receive(message))return;client.gui.getChat().addMessage(net.minecraft.network.chat.Component.literal("[FV Комната] ").withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE).append(net.minecraft.network.chat.Component.literal(message.name()+": ").withStyle(net.minecraft.ChatFormatting.WHITE)).append(net.minecraft.network.chat.Component.literal(message.text()).withStyle(net.minecraft.ChatFormatting.GRAY)));}));
         PRESENCE=new dev.freevisuals.client.presence.DiscordPresence();
         ONLINE=new dev.freevisuals.client.online.OnlineService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
         MUSIC=new MusicService(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("freevisuals"));
@@ -81,12 +81,14 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static boolean watermarkVisible(){return CONFIG!=null&&CONFIG.enabled("watermark")&&(CONFIG.integer("watermarkMode")==0||down(CONFIG.watermarkKey));}
     private static void tick(Minecraft c){
         PerformanceSettings.tick(c);
+        Freecam.tick(c);PearlBind.tick(c);AuctionWatch.tick(c);dev.freevisuals.client.uno.UnoRoom.tick(c);
+        dev.freevisuals.client.media.LocalMedia.tick(c);
         FakePlayers.tick(c);
         dev.freevisuals.client.cosmetic.Rooster.tick(c);
         Freelook.update(c);
         if(ROOMS!=null){
-            if(c.level==null||c.player==null){if(ROOMS.connected())ROOMS.leave();}
-            else {ROOMS.world(c.level.dimension().identifier().toString());ROOMS.arrive(c.level.dimension().identifier().toString(),c.player.getX(),c.player.getY(),c.player.getZ());ROOMS.talking(c.screen==null&&ROOM_TALK.isDown());boolean down=c.screen==null&&ROOM_MARK.isDown();if(down&&!markDown){var hit=c.hitResult;var pos=hit==null?c.player.position():hit.getLocation();ROOMS.mark(pos.x,pos.y,pos.z);}markDown=down;}
+            if(c.level==null||c.player==null){if(ROOMS.connected())ROOMS.leave();talkToggled=false;talkDown=false;}
+            else {ROOMS.world(c.level.dimension().identifier().toString());ROOMS.arrive(c.level.dimension().identifier().toString(),c.player.getX(),c.player.getY(),c.player.getZ());if(!talkRoom.equals(ROOMS.code())||talkMode!=CONFIG.integer("roomTalkMode")||!ROOMS.connected()||!ROOMS.voice()||ROOMS.muted()||!c.isWindowActive()){talkToggled=false;talkDown=ROOM_TALK.isDown();talkMode=CONFIG.integer("roomTalkMode");talkRoom=ROOMS.code();}boolean talk=c.screen==null&&c.isWindowActive()&&ROOM_TALK.isDown();if(CONFIG.integer("roomTalkMode")==1){if(talk&&!talkDown)talkToggled=!talkToggled;ROOMS.talking(talkToggled&&c.isWindowActive()&&c.screen==null);}else{talkToggled=false;ROOMS.talking(talk);}talkDown=talk;boolean down=c.screen==null&&ROOM_MARK.isDown();if(down&&!markDown){var hit=c.hitResult;var pos=hit==null?c.player.position():hit.getLocation();ROOMS.mark(pos.x,pos.y,pos.z);}markDown=down;}
         }
         if(ONLINE!=null&&System.nanoTime()-onlineSampled>1_000_000_000L){
             onlineSampled=System.nanoTime();var ids=new java.util.LinkedHashSet<java.util.UUID>();
@@ -97,7 +99,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         ChatMacros.tick(c);
         dev.freevisuals.client.effects.WorldEffects.tick(c);
         if(PRESENCE!=null)PRESENCE.configure(CONFIG.enabled("discordPresence")&&!(StreamerMode.active()&&CONFIG.enabled("streamerDiscord")),CONFIG.discordApplicationId,CONFIG.discordAssetKey,c.level==null?dev.freevisuals.client.presence.DiscordPresence.Scene.MENU:c.hasSingleplayerServer()?dev.freevisuals.client.presence.DiscordPresence.Scene.SINGLEPLAYER:dev.freevisuals.client.presence.DiscordPresence.Scene.MULTIPLAYER);
-        if(CONFIG.enabled("autoSprint") && c.player!=null && c.screen==null && c.options.keyUp.isDown() && !c.player.isCrouching() && !c.player.isUsingItem() && !c.player.horizontalCollision && c.player.getFoodData().getFoodLevel()>6) c.player.setSprinting(true);
+        if(!Freecam.active()&&CONFIG.enabled("autoSprint") && c.player!=null && c.screen==null && c.options.keyUp.isDown() && !c.player.isCrouching() && !c.player.isUsingItem() && !c.player.horizontalCollision && c.player.getFoodData().getFoodLevel()>6) c.player.setSprinting(true);
         if(MUSIC!=null)MUSIC.configure(CONFIG.enabled("musicPlayer")||CONFIG.enabled("worldMusicText"),CONFIG.enabled("onlineLyrics"));
         int menuKey=KeyBindingHelper.getBoundKeyOf(MENU).getValue(),zoomKey=KeyBindingHelper.getBoundKeyOf(ZOOM).getValue(),watermarkKey=KeyBindingHelper.getBoundKeyOf(WATERMARK).getValue(),freelookKey=KeyBindingHelper.getBoundKeyOf(FREELOOK).getValue();
         if(menuKey!=CONFIG.menuKey||zoomKey!=CONFIG.zoomKey||watermarkKey!=CONFIG.watermarkKey||freelookKey!=CONFIG.freelookKey){CONFIG.menuKey=menuKey;CONFIG.zoomKey=zoomKey;CONFIG.watermarkKey=watermarkKey;CONFIG.freelookKey=freelookKey;safeSave();}
@@ -121,13 +123,13 @@ public final class FreeVisualsClient implements ClientModInitializer {
         try(var saved=new GlassRenderer.State()){
             if(c.screen instanceof GlassScreen screen){HudSystem.hide(RENDERER);screen.drawNative(RENDERER);}
             else if(c.screen instanceof HudEditorScreen editor)editor.drawNative(RENDERER);
-            else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));if(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))HudSystem.hide(RENDERER);else HudSystem.draw(RENDERER);}
+            else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));if(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))HudSystem.hide(RENDERER);else {HudSystem.draw(RENDERER);dev.freevisuals.client.effects.KillOverlay.draw(RENDERER);}}
         }catch(Throwable error){renderFailed=true;LOG.error("FreeVisuals renderer disabled after an error; Minecraft rendering remains available",error);if(Boolean.getBoolean("freevisuals.test.stop"))c.stop();}
         dev.freevisuals.client.ui.ClosingWindows.finish(c);
     }
     public static void postWorld(){
         if(CONFIG==null||renderFailed||Minecraft.getInstance().level==null)return;
-        if((!CONFIG.enabled("motionBlurEnabled")||CONFIG.value("motionBlur")==0)&&(!CONFIG.enabled("colorCorrection")||CONFIG.value("saturation")==100))return;
+        if(!dev.freevisuals.client.effects.KillOverlay.active()&&(!CONFIG.enabled("motionBlurEnabled")||CONFIG.value("motionBlur")==0)&&(!CONFIG.enabled("colorCorrection")||CONFIG.value("saturation")==100))return;
         try(var saved=new GlassRenderer.State()){RENDERER.begin(1);RENDERER.postProcess();}catch(Throwable error){renderFailed=true;LOG.error("FreeVisuals post-process failed",error);}
     }
 }
