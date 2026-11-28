@@ -164,6 +164,9 @@ public final class Catalog {
         new Page("helpers", "Визуальные помощники", "Прицел, камера и видимые границы.", false, 1, List.of(
             group("Прицел и границы",
                 toggle("uncappedFps", "Uncapped FPS", "Снимает ограничение кадров и отключает VSync", true),
+                toggle("autoRespawn", "Автовозрождение", "Возвращение после смерти с задержкой", false),
+                range("respawnDelay", "Задержка возрождения", "мс · хардкор не затрагивается", 1500, 1000, 10000, 250),
+                toggle("customDeathMenu", "Меню смерти", "Стеклянный интерфейс смерти", true),
                 toggle("autoSprint", "AutoSprint", "Автоматический бег при движении вперёд", false),
                 toggle("crosshair", "Custom Crosshair", "Заменяет стандартный прицел", false),
                 choice("crosshairShape", "Форма прицела", "", 0, "Перекрестие", "Точка", "Кольцо"),
@@ -199,6 +202,7 @@ public final class Catalog {
             group("Элементы оверлея",
                 toggle("visualVitals", "Стильные показатели", "Сердечки, броня и голод в стиле FreeVisuals", false),
                 toggle("watermark", "Watermark", "FreeVisuals / FPS / Ping / время", true),
+                toggle("roomHud", "Room HUD", "Участники комнаты: голос, микрофон, ПвП", true),
                 toggle("cpsHud", "CPS", "Отдельный счётчик ЛКМ и ПКМ", false),
                 toggle("keystrokes", "Keystrokes", "Реальные нажатия WASD", false),
                 toggle("keystrokesCpsLeft", "CPS ЛКМ", "Клики в секунду · левая кнопка мыши", true),

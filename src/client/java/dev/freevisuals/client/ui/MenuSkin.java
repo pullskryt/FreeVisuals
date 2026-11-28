@@ -16,6 +16,7 @@ public final class MenuSkin {
     private static Object owner;private static long entered,last;private static float dt=.016f;
     public static boolean enabled(){return FreeVisualsClient.CONFIG!=null&&FreeVisualsClient.CONFIG.enabled("customFrontMenu");}
     public static boolean applies(Screen screen){
+        if(screen instanceof RoomsScreen||screen instanceof OnlineSettingsScreen||screen instanceof AudioSettingsScreen||screen instanceof WaypointsScreen)return false;
         if(VoiceChatSkin.isVoiceScreen(screen))return VoiceChatSkin.applies(screen);
         if(screen instanceof PresenceSettingsScreen||screen instanceof StreamerSettingsScreen||screen instanceof FakePlayerScreen||screen instanceof ItemPickerScreen)return FreeVisualsClient.CONFIG!=null;
         if(!enabled()||screen==null||screen instanceof GlassScreen||screen instanceof HudEditorScreen||screen instanceof TitleScreen)return false;

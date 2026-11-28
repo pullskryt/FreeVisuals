@@ -86,7 +86,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
         Freelook.update(c);
         if(ROOMS!=null){
             if(c.level==null||c.player==null){if(ROOMS.connected())ROOMS.leave();}
-            else {ROOMS.world(c.level.dimension().identifier().toString());ROOMS.talking(c.screen==null&&ROOM_TALK.isDown());boolean down=c.screen==null&&ROOM_MARK.isDown();if(down&&!markDown){var hit=c.hitResult;var pos=hit==null?c.player.position():hit.getLocation();ROOMS.mark(pos.x,pos.y,pos.z);}markDown=down;}
+            else {ROOMS.world(c.level.dimension().identifier().toString());ROOMS.arrive(c.level.dimension().identifier().toString(),c.player.getX(),c.player.getY(),c.player.getZ());ROOMS.talking(c.screen==null&&ROOM_TALK.isDown());boolean down=c.screen==null&&ROOM_MARK.isDown();if(down&&!markDown){var hit=c.hitResult;var pos=hit==null?c.player.position():hit.getLocation();ROOMS.mark(pos.x,pos.y,pos.z);}markDown=down;}
         }
         if(ONLINE!=null&&System.nanoTime()-onlineSampled>1_000_000_000L){
             onlineSampled=System.nanoTime();var ids=new java.util.LinkedHashSet<java.util.UUID>();
@@ -112,15 +112,16 @@ public final class FreeVisualsClient implements ClientModInitializer {
         if(Boolean.getBoolean("freevisuals.test.open")&&!testOpened&&c.screen instanceof TitleScreen){testOpened=true;c.setScreen(new GlassScreen(c.screen));}
     }
     public static boolean safeSave(){try{CONFIG.save();return true;}catch(RuntimeException e){LOG.error("FreeVisuals could not save",e);return false;}}
+    public static boolean dialogHidesHud(){var screen=Minecraft.getInstance().screen;return screen instanceof dev.freevisuals.client.ui.RoomsScreen||screen instanceof dev.freevisuals.client.ui.OnlineSettingsScreen||screen instanceof dev.freevisuals.client.ui.AudioSettingsScreen||screen instanceof dev.freevisuals.client.ui.WaypointsScreen||screen instanceof net.minecraft.client.gui.screens.DeathScreen;}
     public static void render(){
         if(CONFIG==null||renderFailed)return;var c=Minecraft.getInstance();if(c.getWindow().getWidth()<1||c.getWindow().getHeight()<1)return;
         dev.freevisuals.client.render.GlassShards.prune();
         boolean menu=c.screen instanceof GlassScreen||c.screen instanceof HudEditorScreen;
-        if(!menu&&(c.player==null||(c.options.hideGui||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))&&!dev.freevisuals.client.render.HudTransitions.hasGl())){dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
+        if(!menu&&(c.player==null||(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))&&!dev.freevisuals.client.render.HudTransitions.hasGl())){dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
         try(var saved=new GlassRenderer.State()){
             if(c.screen instanceof GlassScreen screen){HudSystem.hide(RENDERER);screen.drawNative(RENDERER);}
             else if(c.screen instanceof HudEditorScreen editor)editor.drawNative(RENDERER);
-            else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));if(c.options.hideGui||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))HudSystem.hide(RENDERER);else HudSystem.draw(RENDERER);}
+            else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));if(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))HudSystem.hide(RENDERER);else HudSystem.draw(RENDERER);}
         }catch(Throwable error){renderFailed=true;LOG.error("FreeVisuals renderer disabled after an error; Minecraft rendering remains available",error);if(Boolean.getBoolean("freevisuals.test.stop"))c.stop();}
         dev.freevisuals.client.ui.ClosingWindows.finish(c);
     }

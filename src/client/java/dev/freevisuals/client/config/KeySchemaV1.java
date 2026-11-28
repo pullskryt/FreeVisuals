@@ -83,7 +83,9 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("ω",List.of("targetEsp","targetEspStyle","targetEspCrystals","targetEspSize","targetEspSpeed","targetEspOpacity","targetEspThreads","targetEspAccent","targetEspColor")),
         new ConfigKey.Feature("Ж",List.of("targetLinger","targetFade")),
         new ConfigKey.Feature("И",List.of("online","onlineBadge","onlineCosmetics","onlineRange")),
-        new ConfigKey.Feature("Й",List.of("autoSprint"))
+        new ConfigKey.Feature("Й",List.of("autoSprint")),
+        new ConfigKey.Feature("Л",List.of("roomHud")),
+        new ConfigKey.Feature("М",List.of("autoRespawn","respawnDelay","customDeathMenu"))
     );
     private KeySchemaV1(){}
 }

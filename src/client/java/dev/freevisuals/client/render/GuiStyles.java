@@ -99,7 +99,7 @@ public final class GuiStyles {
     }
     public static int inventoryHudHeight(){return FreeVisualsClient.CONFIG.enabled("inventoryHudTitle")?84:68;}
     public static void miniInventory(GuiGraphics graphics){
-        var c=Minecraft.getInstance();var s=FreeVisualsClient.CONFIG;if(s==null||!s.enabled("miniInventory")||c.player==null||c.options.hideGui||c.screen instanceof dev.freevisuals.client.ui.GlassScreen)return;
+        var c=Minecraft.getInstance();var s=FreeVisualsClient.CONFIG;if(s==null||!s.enabled("miniInventory")||FreeVisualsClient.dialogHidesHud()||c.player==null||c.options.hideGui||c.screen instanceof dev.freevisuals.client.ui.GlassScreen)return;
         float scale=HudSystem.density()*(float)s.placement(HudElement.MINI_INVENTORY).scale(),guiScale=c.getWindow().getWidth()/(float)graphics.guiWidth(),w=184,h=inventoryHudHeight();scale=Math.min(scale,Math.min((c.getWindow().getWidth()-16)/w,(c.getWindow().getHeight()-16)/h));
         var rect=s.placement(HudElement.MINI_INVENTORY).resolve(c.getWindow().getWidth(),c.getWindow().getHeight(),w*scale,h*scale);float x=rect.x()/guiScale,y=rect.y()/guiScale,k=scale/guiScale;boolean title=s.enabled("inventoryHudTitle");
         try(var transition=HudTransitions.gui(HudElement.MINI_INVENTORY,x-3,y-3,w*k+6,h*k+6,c.screen instanceof dev.freevisuals.client.ui.HudEditorScreen)){

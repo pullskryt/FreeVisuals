@@ -27,6 +27,7 @@ public final class HudSystem {
     public static Data data(GlassRenderer r,HudElement e,boolean editor){
         var c=Minecraft.getInstance();var s=FreeVisualsClient.CONFIG;List<Row> rows=new ArrayList<>();
         switch(e){
+            case ROOM->{var service=FreeVisualsClient.ROOMS;if(service!=null)for(var member:service.members()){int flags=(member.voice()?1:0)|(!member.muted()&&member.voice()?2:0)|(member.pvp()?4:0)|(member.speaking()?8:0);rows.add(new Row(dev.freevisuals.client.StreamerMode.displayName(member.name()),String.valueOf(flags),member.speaking()));}if(rows.isEmpty()){if(!editor)return null;rows.add(new Row("Участник","0",false));}return new Data(e,258,34+rows.size()*25,rows);}
             case CPS->{return new Data(e,66,31,List.of());}
             case TARGET->{if(!editor)return null;return TargetHud.available(true)?new Data(e,TargetHud.WIDTH,TargetHud.HEIGHT,List.of()):null;}
             case NEAR->{if(!editor)return null;int nearRows=Math.max(1,s.integer("nearRows"));return new Data(e,NearHud.WIDTH,NearHud.height(nearRows),List.of());}
@@ -76,6 +77,12 @@ public final class HudSystem {
         if(data.element==HudElement.MUSIC){MusicHud.draw(r,FreeVisualsClient.MUSIC==null?dev.freevisuals.client.media.MusicService.Snapshot.empty("Запусти музыку в системном плеере"):FreeVisualsClient.MUSIC.snapshot(),x,y);return;}
         var s=FreeVisualsClient.CONFIG;float w=data.width,h=data.height;
         if(data.element==HudElement.CPS){var client=Minecraft.getInstance();cpsBox(r,x,y,Clicks.count(true),client.mouseHandler.isLeftPressed());cpsBox(r,x+35,y,Clicks.count(false),client.mouseHandler.isRightPressed());return;}
+        if(data.element==HudElement.ROOM){
+            r.glass(x,y,w,h,16,0);r.text("Комната · "+data.rows.size(),x+12,y+9,10,accent());
+            for(int i=0;i<data.rows.size();i++){var row=data.rows.get(i);float cy=y+39+i*25;int bits=Integer.parseInt(row.value);r.text(r.fit(row.label,w-101,10),x+12,r.centeredTop(row.label,cy-10,20,10),10,TEXT);
+                for(int icon=0;icon<3;icon++)roomIcon(r,x+w-68+icon*24,cy,icon,(bits&(1<<icon))!=0,(bits&8)!=0);
+            }return;
+        }
         if(data.element==HudElement.KEYSTROKES){
             for(int i=0;i<4;i++){Row row=data.rows.get(i);float bx=x+(i==0?35:(i-1)*35),by=y+(i==0?0:35);r.glass(bx,by,31,31,8,row.active?.55f:0);r.centeredText(r.fit(row.label,25,10),bx,by,31,31,10,row.active?accent():TEXT);}
             boolean left=s.enabled("keystrokesCpsLeft"),right=s.enabled("keystrokesCpsRight");
@@ -90,6 +97,12 @@ public final class HudSystem {
         if(data.element==HudElement.COORDINATES){r.centeredText(data.rows.getFirst().label,x,y,w,h,12,TEXT);return;}
         r.text(data.element.title,x+13,y+8,10,accent());
         for(int i=0;i<data.rows.size();i++){Row row=data.rows.get(i);float rowY=y+28+i*29,top=r.centeredTop(row.label+row.value,rowY,27,10.5f),indent=row.icon.isEmpty()?0:25;float valueWidth=r.textWidth(row.value,10.5f);if(!row.icon.isEmpty())r.itemIcon(ItemIcons.get(row.icon),x+12,rowY+3,21);r.text(r.fit(row.label,w-36-valueWidth-indent,10.5f),x+13+indent,top,10.5f,TEXT);r.text(row.value,x+w-13-valueWidth,top,10.5f,row.active?accent():MUTED);}
+    }
+    private static void roomIcon(GlassRenderer r,float x,float y,int icon,boolean enabled,boolean speaking){int c=enabled?accent():0x6FC9B6D9;
+        if(icon==0){r.solid(x-6,y-3,4,6,1,c);r.line(x-2,y-3,x+3,y-6,1.3f,c);r.line(x+3,y-6,x+3,y+6,1.3f,c);r.line(x+3,y+6,x-2,y+3,1.3f,c);r.line(x+6,y-3,x+7,y,1,c);r.line(x+7,y,x+6,y+3,1,c);}
+        else if(icon==1){if(speaking){float pulse=.5f+.5f*(float)Math.sin(System.nanoTime()/1e8);r.solid(x-9,y-9,18,18,9,((int)(pulse*50)<<24)|(c&0xFFFFFF),1);}r.solid(x-2.5f,y-6,5,8,2.5f,c,1);r.line(x-5,y,x-5,y+3,1,c);r.line(x-5,y+3,x,y+5,1,c);r.line(x,y+5,x+5,y+3,1,c);r.line(x+5,y+3,x+5,y,1,c);r.line(x,y+5,x,y+8,1,c);}
+        else {r.line(x-6,y-6,x+5,y+5,1.4f,c);r.line(x+6,y-6,x-5,y+5,1.4f,c);r.line(x-6,y+1,x-1,y+6,1.3f,c);r.line(x+6,y+1,x+1,y+6,1.3f,c);}
+        if(!enabled)r.line(x-8,y+8,x+8,y-8,1,0xA29E8EAC);
     }
     private HudSystem(){}
 }

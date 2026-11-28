@@ -3,7 +3,7 @@ package dev.freevisuals.client.config;
 public enum HudElement {
     WATERMARK("watermark","Ватермарка"), KEYSTROKES("keystrokes","Клавиши"),
     COORDINATES("coordinates","Координаты"), ARMOR("armor","Броня"),
-    POTIONS("potions","Эффекты"), KEYBINDS("keybindHud","Кейбинды"), MUSIC("musicPlayer","Музыка"), MINI_MODEL("miniModel","Модель"), MINI_INVENTORY("miniInventory","Инвентарь"), TARGET("targetHud","Цель"), NEAR("nearHud","Near"), CPS("cpsHud","CPS");
+    POTIONS("potions","Эффекты"), KEYBINDS("keybindHud","Кейбинды"), MUSIC("musicPlayer","Музыка"), MINI_MODEL("miniModel","Модель"), MINI_INVENTORY("miniInventory","Инвентарь"), TARGET("targetHud","Цель"), NEAR("nearHud","Near"), CPS("cpsHud","CPS"), ROOM("roomHud","Комната");
     public final String option,title;
     HudElement(String option,String title){this.option=option;this.title=title;}
     public HudPlacement defaults(){return switch(this){
@@ -18,6 +18,7 @@ public enum HudElement {
         case MINI_INVENTORY->new HudPlacement(.98,.79,1,1,1);
         case TARGET->new HudPlacement(.5,.62,1,.5,0);
         case CPS->new HudPlacement(.12,.94,1,0,1);
+        case ROOM->new HudPlacement(.02,.3,1,0,0);
         case NEAR->new HudPlacement(.98,.02,1,1,0);
     };}
 }

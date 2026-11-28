@@ -287,3 +287,21 @@ tasks.register('roomSmoke', JavaExec) {
  mainClass = 'dev.freevisuals.client.online.RoomSmoke'
  args providers.gradleProperty('roomEndpoint').getOrElse('ws://127.0.0.1:8789')
 }
+
+tasks.register('audioDeviceSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.online.AudioDeviceSmoke'
+}
+tasks.register('roomUiSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.RoomUiSmoke'
+ args file('../../work/freevisuals-room-controls.png').absolutePath
+}
+
+tasks.register('deathMenuSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.render.DeathMenuSmoke'
+}

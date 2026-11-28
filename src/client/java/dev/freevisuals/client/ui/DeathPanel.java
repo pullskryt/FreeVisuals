@@ -1,0 +1,13 @@
+package dev.freevisuals.client.ui;
+import dev.freevisuals.client.FreeVisualsClient;import dev.freevisuals.client.render.*;import net.minecraft.client.gui.GuiGraphics;import net.minecraft.client.gui.components.Button;import net.minecraft.client.input.KeyEvent;
+import java.util.*;
+/** Paints the death menu, while invoking Minecraft's original respawn and reporting/exit actions. */
+public final class DeathPanel {
+ private final List<Button> originals;private final List<GlassControl> buttons=new ArrayList<>();private final long born=System.nanoTime();private final String cause;private final boolean hardcore;private final int score;
+ public DeathPanel(List<Button> originals,String cause,boolean hardcore,int score){this.originals=List.copyOf(originals);this.cause=cause;this.hardcore=hardcore;this.score=score;}
+ public List<GlassControl> init(int width,int height){buttons.clear();int w=Math.min(390,width-24),x=(width-w)/2,y=Math.max(8,(height-266)/2);for(int i=0;i<originals.size();i++){int index=i;buttons.add(new GlassControl(x+18,y+157+i*34,w-36,28,()->index==0?(hardcore?"Наблюдать":"Возродиться сейчас"):"На главный экран",null,()->{Button b=originals.get(index);if(b.active)b.onPress(new KeyEvent(257,0,0));}));}return List.copyOf(buttons);}
+ public void render(GuiGraphics g,int mx,int my,int ticks){int w=Math.min(390,g.guiWidth()-24),x=(g.guiWidth()-w)/2,y=Math.max(8,(g.guiHeight()-266)/2);float a=FreeVisualsClient.CONFIG.enabled("animations")?Math.clamp((System.nanoTime()-born)/260_000_000f,0,1):1;a=1-(1-a)*(1-a)*(1-a);final float opacity=a;int dy=Math.round((1-a)*20);for(int i=0;i<buttons.size();i++){buttons.get(i).setY(y+157+i*34+dy);buttons.get(i).active=originals.get(i).active;}
+  GuiStyles.render(g,"death_menu",0,dy,r->{r.opacity(opacity);r.panel(x,y,w,266,24,.14f);Icons.wings(r,x+w/2-17,y+18,34,0xFF000000|FreeVisualsClient.CONFIG.accent());r.centeredText(hardcore?"Последняя глава":"Пауза перед возвращением",x+10,y+48,w-20,33,18,0xFFF3E7FC);r.centeredText(r.fit(dev.freevisuals.client.StreamerMode.replaceNickname(cause),w-38,10),x+19,y+88,w-38,22,10,0xFFD4C2E1);r.centeredText("Счёт: "+score,x,y+115,w,20,10,0xFFBD86FF);
+   for(var b:buttons)b.paint(r,mx,my,dy);String hint=hardcore?"Автовозрождение отключено в хардкоре":FreeVisualsClient.CONFIG.enabled("autoRespawn")?String.format(java.util.Locale.ROOT,"Возрождение через %.1f с",Math.max(0,(FreeVisualsClient.CONFIG.value("respawnDelay")-ticks*50)/1000)):"Ты можешь вернуться, когда будешь готов";r.centeredText(r.fit(hint,w-32,9),x+16,y+230,w-32,20,9,0xFFCCB9DC);r.opacity(1);});for(var b:buttons)b.render(g,mx,my,0);
+ }
+}

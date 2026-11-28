@@ -9,6 +9,11 @@ public final class RoomSmoke {
    a.pvp(true);waitFor(()->b.members().stream().anyMatch(m->m.id().equals(x)&&m.pvp()));if(!a.blocks(y)||!b.blocks(x))throw new AssertionError("One-sided PvP enabled");
    b.pvp(true);waitFor(()->!a.blocks(y)&&!b.blocks(x));b.pvp(false);waitFor(()->a.blocks(y)&&b.blocks(x));
    a.mark(12,64,34);waitFor(()->b.marks().size()==1);if(b.marks().getFirst().x()!=12)throw new AssertionError("Marker changed");
+   a.waypoint("Long-lived",1200,64,340);waitFor(()->b.waypoints().size()==1&&a.waypoints().size()==1);var waypoint=b.waypoints().getFirst();
+   b.arrive("minecraft:overworld",1187,64,340);if(b.visibleWaypoints().isEmpty())throw new AssertionError("Waypoint hidden outside arrival radius");
+   b.arrive("minecraft:overworld",1188,64,340);if(!b.visibleWaypoints().isEmpty()||a.visibleWaypoints().isEmpty())throw new AssertionError("Arrival must hide only for this participant");
+   a.mute(true);waitFor(()->b.members().stream().anyMatch(m->m.id().equals(x)&&m.muted()));a.mute(false);
+   String code=a.code();b.leave();waitFor(()->a.members().size()==1);b.join(code,y,"RoomTestB");waitFor(()->b.waypoints().size()==1);a.removeWaypoint(waypoint.id());waitFor(()->b.waypoints().isEmpty());
    b.leave();waitFor(()->a.members().size()==1);if(a.blocks(y))throw new AssertionError("Left player remains protected");
   }System.out.println("ROOM_JAVA_OK native Java WebSocket; create/join; both-player PvP consent; markers; disconnect; no microphone/game started");
  }

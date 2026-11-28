@@ -43,7 +43,7 @@ public final class WorldEffects {
     public static void render(Matrix4fc projection,Matrix4fc view){
         var c=Minecraft.getInstance();var settings=FreeVisualsClient.CONFIG;
         boolean live=settings.enabled("livePet");if(!settings.enabled("cosmeticPet")||petMode!=live){PET_PASS.reset();dev.freevisuals.client.cosmetic.Pets.reset();petMode=live;}
-        boolean targetEsp=TargetEsp.prepare(c),lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.any();boolean roomMarks=FreeVisualsClient.ROOMS!=null&&!FreeVisualsClient.ROOMS.marks().isEmpty();if(effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet&&!targetEsp&&!roomMarks)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
+        boolean targetEsp=TargetEsp.prepare(c),lyrics=WorldMusicText.prepare(c),pet=PET_PASS.prepare(()->dev.freevisuals.client.cosmetic.Pets.prepare(c)),cosmetics=dev.freevisuals.client.cosmetic.AvatarAttachments.any();boolean roomMarks=FreeVisualsClient.ROOMS!=null&&(!FreeVisualsClient.ROOMS.marks().isEmpty()||!FreeVisualsClient.ROOMS.visibleWaypoints().isEmpty());if(effects.isEmpty()&&trail.size()<2&&!cosmetics&&!lyrics&&!pet&&!targetEsp&&!roomMarks)return;if(c.level==null)return;var target=c.getMainRenderTarget();if(!(target.getColorTexture() instanceof GlTexture color)||!(target.getDepthTexture() instanceof GlTexture depth))return;
         try(var saved=new GlassRenderer.State()){
             if(fbo==0)fbo=glGenFramebuffers();glBindFramebuffer(GL_FRAMEBUFFER,fbo);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_TEXTURE_2D,color.glId(),0);glFramebufferTexture2D(GL_FRAMEBUFFER,GL_DEPTH_ATTACHMENT,GL_TEXTURE_2D,depth.glId(),0);glDrawBuffer(GL_COLOR_ATTACHMENT0);glViewport(0,0,target.width,target.height);
             if(glCheckFramebufferStatus(GL_FRAMEBUFFER)!=GL_FRAMEBUFFER_COMPLETE)return;
@@ -68,6 +68,12 @@ public final class WorldEffects {
                 ring(base,new Vector3f(1,0,0),new Vector3f(0,0,1),.45f,.025f,tint,32,false);
             }
             mesh.draw(geometry,new Matrix4f(projection).mul(view),0);
+            if(roomMarks){geometry.clear();for(var point:FreeVisualsClient.ROOMS.visibleWaypoints()){
+                if(!point.world().equals(c.level.dimension().identifier().toString()))continue;
+                Vector3f direction=relative(new Vec3(point.x(),point.y()+1,point.z()),camera);float distance=direction.length();if(distance<1)continue;if(distance>128)direction.mul(128/distance);float size=Math.max(.65f,direction.length()*.025f);int tint=0xD9000000|rgb;
+                ring(direction,right,up,size,.08f*size,tint,4,false);ring(direction,right,up,size*1.3f,.022f*size,tint,32,false);
+                geometry.line(new Vector3f(direction).fma(-size*2.3f,up),new Vector3f(direction).fma(-size*1.4f,up),.06f*size,tint);
+            }glDisable(GL_DEPTH_TEST);mesh.draw(geometry,new Matrix4f(projection).mul(view),0);glEnable(GL_DEPTH_TEST);}
             if(cosmetics)dev.freevisuals.client.cosmetic.Cosmetics.render(projection,view);
             if(pet)try(var petState=new GlassRenderer.State()){PET_PASS.render(()->dev.freevisuals.client.cosmetic.Pets.render(projection,view));}
             if(lyrics)WorldMusicText.render(projection,view);

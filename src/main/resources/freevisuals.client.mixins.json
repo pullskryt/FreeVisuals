@@ -49,7 +49,8 @@
     "HudGuiStateMixin",
     "HudGuiTextMixin",
     "HudGuiItemMixin",
-    "OnlineTabBadgeMixin"
+    "OnlineTabBadgeMixin",
+    "DeathScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
