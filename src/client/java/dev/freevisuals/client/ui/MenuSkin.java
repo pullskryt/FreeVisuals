@@ -16,6 +16,7 @@ public final class MenuSkin {
     private static Object owner;private static long entered,last;private static float dt=.016f;
     public static boolean enabled(){return FreeVisualsClient.CONFIG!=null&&FreeVisualsClient.CONFIG.enabled("customFrontMenu");}
     public static boolean applies(Screen screen){
+        if(screen instanceof VisualScreen)return false;
         if(screen instanceof RoomsScreen||screen instanceof OnlineSettingsScreen||screen instanceof AudioSettingsScreen||screen instanceof MemberAudioScreen||screen instanceof WaypointsScreen)return false;
         if(VoiceChatSkin.isVoiceScreen(screen))return VoiceChatSkin.applies(screen);
         if(screen instanceof PresenceSettingsScreen||screen instanceof StreamerSettingsScreen||screen instanceof FakePlayerScreen||screen instanceof ItemPickerScreen)return FreeVisualsClient.CONFIG!=null;
@@ -31,7 +32,7 @@ public final class MenuSkin {
         if(!applies(screen))return false;enter(screen);
         return GuiStyles.render(g,"front_background",0,0,r->{
             float w=g.guiWidth(),h=g.guiHeight(),time=(float)(System.nanoTime()/1e9);
-            r.backdrop(time);r.capture(16);
+            if(screen instanceof FreeTitleScreen){r.backdrop(time);}else{r.solid(0,0,g.guiWidth(),g.guiHeight(),0,0x550C1118);}r.capture(16);
             if(screen instanceof FreeTitleScreen){LaunchAnimation.title();title(r,w,h,LaunchAnimation.dockTime(),openness(),Minecraft.getInstance().getUser().getName());}
             else{
                 r.opacity(openness());r.glass(8,5,w-16,23,10,0);WingLogo.draw(r,22,16,24,1,0,accent());r.text("FREEVISUALS",39,11,7,0xFFE7DCF4);r.text("ALPHA",w-41,11,7,accent());

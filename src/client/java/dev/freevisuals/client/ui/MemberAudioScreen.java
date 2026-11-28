@@ -1,12 +1,6 @@
 package dev.freevisuals.client.ui;
-import dev.freevisuals.client.FreeVisualsClient;import dev.freevisuals.client.render.GuiStyles;import net.minecraft.client.gui.GuiGraphics;import net.minecraft.client.gui.screens.Screen;import net.minecraft.network.chat.Component;import java.util.*;
-public final class MemberAudioScreen extends Screen {
- private final Screen parent;private final UUID member;private final String name;private final long opened=System.nanoTime();private final Map<GlassControl,Integer> buttons=new IdentityHashMap<>();
- public MemberAudioScreen(Screen parent,UUID member,String name){super(Component.literal("Громкость участника"));this.parent=parent;this.member=member;this.name=name;}
- private int w(){return Math.min(420,width-24);}private int x(){return(width-w())/2;}private int y(){return Math.max(8,(height-270)/2);}
- protected void init(){buttons.clear();int x=x(),y=y(),w=w();button(x+18,y+126,(w-44)/2,()->"− 25%",()->volume(-25));button(x+26+(w-44)/2,y+126,(w-44)/2,()->"+ 100%",()->volume(100));button(x+18,y+164,(w-44)/2,()->"Выключить звук",()->set(0));button(x+26+(w-44)/2,y+164,(w-44)/2,()->"Сбросить · 100%",()->set(100));button(x+18,y+222,w-36,()->"Готово",this::onClose);}
- private int volume(){return FreeVisualsClient.ROOMS.devices().volume(member);}private void volume(int delta){set(volume()+delta);}private void set(int value){FreeVisualsClient.ROOMS.devices().volume(member,value);}
- private void button(int x,int y,int w,java.util.function.Supplier<String> text,Runnable action){var b=addRenderableWidget(new GlassControl(x,y,w,27,text,null,action));buttons.put(b,y);}
- public void render(GuiGraphics g,int mx,int my,float dt){int x=x(),y=y(),w=w();float a=FreeVisualsClient.CONFIG.enabled("animations")?Math.clamp((System.nanoTime()-opened)/220_000_000f,0,1):1;a=1-(1-a)*(1-a)*(1-a);final float opacity=a;int dy=Math.round((1-a)*18);buttons.forEach((b,base)->b.setY(base+dy));GuiStyles.render(g,"member_audio",0,dy,r->{r.opacity(opacity);r.panel(x,y,w,270,24,.1f);r.heading("Громкость участника",x+22,y+18,21,0xFFF4E9FF);r.text(r.fit(dev.freevisuals.client.StreamerMode.displayName(name),w-44,11),x+22,y+51,11,0xFFC9B5DC);r.centeredText(volume()+"%",x+18,y+77,w-36,36,23,0xFFBD86FF);r.text("Только для тебя · сохраняется · максимум 1000%",x+22,y+202,9,0xFFC9B5DC);for(var b:buttons.keySet())b.paint(r,mx,my,dy);r.opacity(1);});super.render(g,mx,my,dt);}
- public boolean isPauseScreen(){return false;}public void onClose(){ClosingWindows.request(this,parent);}
+import net.minecraft.client.gui.screens.Screen;
+import java.util.UUID;
+public final class MemberAudioScreen extends VisualSettingsScreen {
+ public MemberAudioScreen(Screen parent,UUID id,String name){super(parent,"member","Громкость участника");member=id;memberName=name;}
 }

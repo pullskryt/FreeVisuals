@@ -1,0 +1,5 @@
+Skull emoji (U+1F480) from Twemoji, Twitter, Inc. and other contributors.
+Source: https://github.com/twitter/twemoji/blob/master/assets/72x72/1f480.png
+Graphics licensed under CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+License: https://github.com/twitter/twemoji/blob/master/LICENSE-GRAPHICS
+Used without changes, scaled during rendering.

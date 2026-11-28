@@ -21,7 +21,8 @@ public final class HudEditorScreen extends Screen {
     private long lastChange;
     private String status="Перетаскивай элементы · колесо — масштаб · Alt — без привязки";
     private record Button(float x,float y,float w,float h,Runnable action){boolean contains(float mx,float my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}}
-    public HudEditorScreen(Screen parent){super(Component.literal("Редактор HUD FreeVisuals"));this.parent=parent;}
+    public HudEditorScreen(Screen parent){this(parent,HudElement.WATERMARK);}
+    public HudEditorScreen(Screen parent,HudElement focus){super(Component.literal("Редактор HUD FreeVisuals"));this.parent=parent;this.selected=focus;settings.set(focus.option,1);}
     @Override public boolean isPauseScreen(){return false;}
     @Override public void renderBackground(GuiGraphics graphics,int x,int y,float delta){}
     @Override public void render(GuiGraphics graphics,int x,int y,float delta){if(minecraft.level==null)renderPanorama(graphics,delta);}
@@ -38,15 +39,15 @@ public final class HudEditorScreen extends Screen {
         for(var widget:widgets){var rect=widget.bounds();boolean active=widget.data().element()==selected;if(active){r.solid(rect.x()/scale-3,rect.y()/scale-3,rect.w()/scale+6,rect.h()/scale+6,12,accent,1.2f);float labelY=rect.y()/scale-22;if(labelY<0)labelY=(rect.y()+rect.h())/scale+6;r.text(widget.data().element().title+" · "+Math.round(settings.placement(selected).scale()*100)+"%",rect.x()/scale+2,labelY,10,0xFFF6E8FF);}}
         if(dragging){r.line(vw/2,0,vw/2,vh,1/scale,0x48BD86FF);r.line(0,vh/2,vw,vh/2,1/scale,0x48BD86FF);}
         buttons.clear();float w=Math.min(vw-32,900),x=(vw-w)/2,y=16;
-        r.glass(x,y,w,107,23,0);r.text("Редактор HUD",x+19,y+12,17,0xFFF8EEFF);r.text(r.fit(status,w-255,9.5f),x+19,y+41,9.5f,0xFFEADAF5);
+        int columns=Math.max(4,Math.min(7,(int)((w-32)/110))),rows=(HudElement.values().length+columns-1)/columns;float panelHeight=73+rows*34;
+        r.glass(x,y,w,panelHeight,23,0);r.text("Редактор HUD",x+19,y+12,17,0xFFF8EEFF);r.text(r.fit(status,w-255,9.5f),x+19,y+41,9.5f,0xFFEADAF5);
         button(r,x+w-228,y+12,112,30,"Сбросить всё",()->{settings.resetHud();changed();});button(r,x+w-106,y+12,88,30,"Готово",this::onClose);
-        float chip=(w-32)/HudElement.values().length;for(var element:HudElement.values()){
-            float xx=x+16+element.ordinal()*chip;boolean enabled=settings.enabled(element.option);
-            r.glass(xx,y+71,chip-6,25,12,element==selected?.45f:0);
-            // Draw the state marker as geometry: bundled fonts need no circle/icon glyphs.
-            r.solid(xx+7,y+81,5,5,2.5f,enabled?accent:0x90CDB9E1,enabled?0:1);
-            r.centeredText(r.fit(element.title,chip-25,9),xx+15,y+71,chip-23,25,9,enabled?0xFFF0E1FC:0xBDDAC5E9);
-            buttons.add(new Button(xx,y+71,chip-6,25,()->{if(selected==element&&enabled)settings.toggle(element.option);else{selected=element;settings.set(element.option,1);}changed();}));
+        float chip=(w-32)/columns;for(var element:HudElement.values()){
+            float xx=x+16+(element.ordinal()%columns)*chip,yy=y+70+(element.ordinal()/columns)*34;boolean enabled=settings.enabled(element.option);
+            r.glass(xx,yy,chip-7,28,10,element==selected?.45f:0);
+            r.solid(xx+8,yy+12,5,5,2.5f,enabled?accent:0x90CDB9E1,enabled?0:1);
+            r.centeredText(r.fit(element.title,chip-30,10),xx+18,yy,chip-28,28,10,enabled?0xFFF0E1FC:0xBDDAC5E9);
+            buttons.add(new Button(xx,yy,chip-7,28,()->{selected=element;settings.set(element.option,1);changed();}));
         }
         String tip="Стрелки — 1 px · Shift — 10 px · R — сброс элемента · Esc / R Shift — сохранить и выйти";float tw=r.textWidth(tip,10);r.glass((vw-tw-30)/2,vh-48,tw+30,32,16,0);r.centeredText(tip,(vw-tw-30)/2,vh-48,tw+30,32,10,0xFFEAD9F6);
             if(closing)GlassShards.finish("hud_editor",0,0,minecraft.getWindow().getWidth(),minecraft.getWindow().getHeight(),(System.nanoTime()-closeAt)/330_000_000f);

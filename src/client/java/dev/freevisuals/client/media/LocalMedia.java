@@ -22,7 +22,7 @@ public final class LocalMedia {
  public static void open(Path p,boolean overlay)throws java.io.IOException{validate(p);if(overlay){if(edit!=null)edit.close();edit=new Player(p,true);editUntil=System.nanoTime()+3_000_000_000L;}else{clearHud();hud=new Player(p,false);current=p.toString();}}
  public static void clearHud(){if(hud!=null)hud.close();hud=null;current="";}
  public static void tick(Minecraft c){var s=FreeVisualsClient.CONFIG;if(s.enabled("mediaHud")&&!s.mediaFile.isBlank()&&!s.mediaFile.equals(current)){current=s.mediaFile;try{open(Path.of(current),false);}catch(Exception e){status=e.getMessage();}}
-  if(hud!=null)hud.paused=c.level==null||c.options.hideGui||!s.enabled("mediaHud");
+  if(hud!=null)hud.paused=!(c.screen instanceof dev.freevisuals.client.ui.FeatureSettingsScreen)&&(c.level==null||c.options.hideGui||!s.enabled("mediaHud"));
   if(edit!=null&&System.nanoTime()>editUntil){edit.close();edit=null;}
  }
  public static void randomEdit(){String folder=FreeVisualsClient.CONFIG.skullFolder;if(folder.isBlank())return;try(var stream=Files.list(Path.of(folder))){var files=stream.filter(Files::isRegularFile).filter(LocalMedia::supported).limit(256).toList();if(!files.isEmpty())open(files.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(files.size())),true);}catch(Exception e){FreeVisualsClient.LOG.warn("Cannot open kill edit: {}",e.getMessage());}}

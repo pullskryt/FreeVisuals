@@ -16,6 +16,10 @@ loom {
     }
     runs {
         client {
+            if (project.hasProperty('visualSmoke')) {
+                vmArgs '-Dfreevisuals.test.ui=true', "-Dfreevisuals.test.ui.dir=${file('../ui18').absolutePath}"
+                programArgs '--width', '1280', '--height', '800'
+            }
             if (project.hasProperty('nativeSmoke')) {
                 vmArgs '-Dfreevisuals.test.open=true',
                     "-Dfreevisuals.test.capture=${file('../../work/freevisuals-native.png').absolutePath}",

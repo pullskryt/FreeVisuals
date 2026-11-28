@@ -22,6 +22,7 @@ public final class RoomService implements AutoCloseable {
  private RoomService(String base,java.nio.file.Path file){this.base=base;devices=new AudioDevices(file);}
  public AudioDevices devices(){return devices;}
  public synchronized void changeDevice(boolean mic,int delta){try{devices.cycle(mic,delta);restartAudio();}catch(RuntimeException e){status="Не удалось сохранить устройство";}}
+ public synchronized void selectDevice(boolean mic,String id){try{devices.select(mic,id);restartAudio();}catch(RuntimeException e){status="Не удалось сохранить устройство";}}
  public synchronized void refreshDevices(){devices.refresh();restartAudio();}
  private void restartAudio(){var previous=audio;audio=null;if(previous!=null)previous.close();if(voice&&connected()){status="В комнате · переключение устройства";audio=new VoiceAudio();audio.start();}}
  private final HttpClient http=HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();

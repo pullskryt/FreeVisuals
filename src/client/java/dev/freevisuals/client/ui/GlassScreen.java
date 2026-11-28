@@ -91,7 +91,7 @@ public final class GlassScreen extends Screen {
         long now=System.nanoTime();float dt=Math.min(.05f,(now-previous)/1e9f);previous=now;frameDt=dt;animate(dt);
         if(Float.isNaN(visualMenuScale))visualMenuScale=(float)settings.value("menuScale");
         visualMenuScale=settings.enabled("animations")?Motion.approach(visualMenuScale,(float)settings.value("menuScale"),resizing?27:16,dt):(float)settings.value("menuScale");
-        scale=baseScale()*visualMenuScale/100;
+        scale=Math.min(baseScale()*visualMenuScale/100,Math.min(minecraft.getWindow().getWidth()/(W+32),minecraft.getWindow().getHeight()/(H+32)));
         scroll=settings.enabled("animations")?Motion.approach(scroll,scrollTarget,18,dt):scrollTarget;moduleScroll=settings.enabled("animations")?Motion.approach(moduleScroll,moduleScrollTarget,20,dt):moduleScrollTarget;
         double[] px={0},py={0};GLFW.glfwGetCursorPos(minecraft.getWindow().handle(),px,py);mouseX=(float)(px[0]*minecraft.getWindow().getWidth()/minecraft.getWindow().getScreenWidth()/scale);mouseY=(float)(py[0]*minecraft.getWindow().getHeight()/minecraft.getWindow().getScreenHeight()/scale);
         float target=1;if(!closing)open+= (target-open)*Math.min(1,dt*(closing?15:11));if(!settings.enabled("animations"))open=target;
@@ -166,7 +166,7 @@ public final class GlassScreen extends Screen {
             r.solid(gx+18,rowY+rh-1,gw-36,.7f,.3f,0x14FFFFFF);}rowY+=rh;}
     }
     private void addClipped(float bx,float by,float bw,float bh,Runnable action){float top=Math.max(by,clipTop),bottom=Math.min(by+bh,clipBottom);if(bottom>top)add(bx,top,bw,bottom-top,action);}
-    private void openModule(Modules.Module module){searchFocused=false;if(module.key().equals("online")){minecraft.setScreen(new OnlineSettingsScreen(this));return;}if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
+    private void openModule(Modules.Module module){searchFocused=false;if(module.key().equals("mediaHud")||module.key().equals("auctionWatch")){minecraft.setScreen(new FeatureSettingsScreen(this,module.key()));return;}if(module.key().equals("uno")){minecraft.setScreen(new dev.freevisuals.client.uno.UnoScreen(this));return;}if(module.key().equals("online")){minecraft.setScreen(new OnlineSettingsScreen(this));return;}if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
     private void drawModules(GlassRenderer r,float bx,float by,float bw,float dt){
         float yy=by,cw=(bw-14)/2;
         if(search.isBlank()&&page.id().equals("theme")){
@@ -203,7 +203,7 @@ public final class GlassScreen extends Screen {
         var module=selectedModule;var root=module.root();var options=module.options();
         float body=options.isEmpty()?67:options.stream().map(o->o.kind()==Option.Kind.RANGE?56:46).reduce(46,Integer::sum)+8;
         boolean extra=java.util.List.of("mediaHud","auctionWatch","killEffects","uno").contains(module.key());boolean music=module.key().equals("musicPlayer"),totem=module.key().equals("totemEffect"),sound=module.key().equals("effectSounds")||totem;float ph=Math.min(630,body+147+(sound?142:0)+(music||extra?78:0)),pw=442,bx=x+(W-pw)/2,by=y+(H-ph)/2+(1-progress("module"))*18;
-        rect("module",bx,by,pw,ph);r.panel(bx,by,pw,ph,25,.1f);Icons.draw(r,module.icon(),bx+21,by+23,accent());r.heading(root.title(),bx+49,r.centeredTop(root.title(),by+15,32,20),20,0xFFF7EEFF);
+        rect("module",bx,by,pw,ph);r.panel(bx,by,pw,ph,25,.1f);Icons.draw(r,module.icon(),bx+21,by+23,accent());r.heading(r.fit(root.title(),pw-115,20),bx+49,r.centeredTop(root.title(),by+15,32,20),20,0xFFF7EEFF);
         r.text(r.fit(root.hint(),pw-44,10),bx+22,by+51,10,0xDDDDC9ED);
         button(r,bx+pw-52,by+16,32,29,"×",()->{hide("module");popup=null;},-1);
         float oldTop=clipTop,oldBottom=clipBottom,oldContent=contentBottom;boolean oldClipping=clippingContent;

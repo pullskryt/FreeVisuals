@@ -80,6 +80,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static boolean zooming(){return CONFIG!=null&&CONFIG.enabled("zoom")&&Minecraft.getInstance().screen==null&&ZOOM!=null&&(CONFIG.integer("zoomMode")==0?ZOOM.isDown():zoomToggled);}
     public static boolean watermarkVisible(){return CONFIG!=null&&CONFIG.enabled("watermark")&&(CONFIG.integer("watermarkMode")==0||down(CONFIG.watermarkKey));}
     private static void tick(Minecraft c){
+        dev.freevisuals.client.ui.VisualUiSmoke.tick(c);
         PerformanceSettings.tick(c);
         Freecam.tick(c);PearlBind.tick(c);AuctionWatch.tick(c);dev.freevisuals.client.uno.UnoRoom.tick(c);
         dev.freevisuals.client.media.LocalMedia.tick(c);
@@ -114,18 +115,20 @@ public final class FreeVisualsClient implements ClientModInitializer {
         if(Boolean.getBoolean("freevisuals.test.open")&&!testOpened&&c.screen instanceof TitleScreen){testOpened=true;c.setScreen(new GlassScreen(c.screen));}
     }
     public static boolean safeSave(){try{CONFIG.save();return true;}catch(RuntimeException e){LOG.error("FreeVisuals could not save",e);return false;}}
-    public static boolean dialogHidesHud(){var screen=Minecraft.getInstance().screen;return screen instanceof dev.freevisuals.client.ui.RoomsScreen||screen instanceof dev.freevisuals.client.ui.OnlineSettingsScreen||screen instanceof dev.freevisuals.client.ui.AudioSettingsScreen||screen instanceof dev.freevisuals.client.ui.MemberAudioScreen||screen instanceof dev.freevisuals.client.ui.WaypointsScreen||screen instanceof net.minecraft.client.gui.screens.DeathScreen;}
+    public static boolean dialogHidesHud(){var screen=Minecraft.getInstance().screen;return screen instanceof dev.freevisuals.client.ui.VisualScreen||screen instanceof dev.freevisuals.client.ui.RoomsScreen||screen instanceof dev.freevisuals.client.ui.OnlineSettingsScreen||screen instanceof dev.freevisuals.client.ui.AudioSettingsScreen||screen instanceof dev.freevisuals.client.ui.MemberAudioScreen||screen instanceof dev.freevisuals.client.ui.WaypointsScreen||screen instanceof net.minecraft.client.gui.screens.DeathScreen;}
     public static void render(){
         if(CONFIG==null||renderFailed)return;var c=Minecraft.getInstance();if(c.getWindow().getWidth()<1||c.getWindow().getHeight()<1)return;
         dev.freevisuals.client.render.GlassShards.prune();
-        boolean menu=c.screen instanceof GlassScreen||c.screen instanceof HudEditorScreen;
+        boolean menu=c.screen instanceof GlassScreen||c.screen instanceof HudEditorScreen||c.screen instanceof dev.freevisuals.client.ui.VisualScreen;
         if(!menu&&(c.player==null||(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))&&!dev.freevisuals.client.render.HudTransitions.hasGl())){dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
         try(var saved=new GlassRenderer.State()){
             if(c.screen instanceof GlassScreen screen){HudSystem.hide(RENDERER);screen.drawNative(RENDERER);}
             else if(c.screen instanceof HudEditorScreen editor)editor.drawNative(RENDERER);
+            else if(c.screen instanceof dev.freevisuals.client.ui.VisualScreen screen){HudSystem.hide(RENDERER);screen.drawNative(RENDERER);}
             else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));if(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))HudSystem.hide(RENDERER);else {HudSystem.draw(RENDERER);dev.freevisuals.client.effects.KillOverlay.draw(RENDERER);}}
         }catch(Throwable error){renderFailed=true;LOG.error("FreeVisuals renderer disabled after an error; Minecraft rendering remains available",error);if(Boolean.getBoolean("freevisuals.test.stop"))c.stop();}
         dev.freevisuals.client.ui.ClosingWindows.finish(c);
+        dev.freevisuals.client.ui.VisualUiSmoke.afterDraw(c);
     }
     public static void postWorld(){
         if(CONFIG==null||renderFailed||Minecraft.getInstance().level==null)return;
