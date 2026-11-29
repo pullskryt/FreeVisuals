@@ -3,6 +3,7 @@ package dev.freevisuals.client.render;
 public final class Icons {
     public static void wings(GlassRenderer r,float x,float y,float size,int color){
         float s=size/28;for(int side:new int[]{-1,1})for(int i=0;i<3;i++){float start=x+14*s+side*(1+i*.5f)*s,end=x+14*s+side*(13-i*2.6f)*s;float top=y+(1+i*4)*s,bottom=y+(15-i*1.1f)*s;r.line(start,bottom,end,top,1.35f*s,color);r.line(end,top,end-side*3*s,top+6*s,1.1f*s,color);}
+        if(dev.freevisuals.client.Edition.LEGIT)r.line(x+2*s,y+17*s,x+26*s,y-1*s,2.2f*s,color);
     }
     public static void draw(GlassRenderer r,int type,float x,float y,int color){
         if(type==4||type==6)y-=1;

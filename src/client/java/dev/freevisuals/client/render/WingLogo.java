@@ -18,6 +18,7 @@ public final class WingLogo {
                 GEOMETRY.coloredQuad(p[2],q[2],q[3],p[3],ink,ink,clear,clear);
             }
         }
+        if(dev.freevisuals.client.Edition.LEGIT)GEOMETRY.line(new Vector3f(cx-size*.43f,cy+size*.25f,0),new Vector3f(cx+size*.43f,cy-size*.32f,0),Math.max(1.4f,size*.035f),((int)((color>>>24)*r.opacity())<<24)|(color&0xFFFFFF));
         MESH.draw(GEOMETRY,r.guiMatrix(),0);
     }
     private static Vector3f[] section(float cx,float cy,float scale,float rx,float ry,float tx,float ty,float t,float feathers,float aa){

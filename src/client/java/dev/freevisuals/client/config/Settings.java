@@ -9,6 +9,8 @@ import java.nio.file.*;
 import java.util.*;
 
 public final class Settings {
+    /** Ephemeral registry metadata; excluded from presets and local settings. */
+    public boolean legitBadge;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final Path directory;
     public final EnumMap<HudElement,MediaSlot> mediaSlots=new EnumMap<>(HudElement.class);
@@ -38,7 +40,7 @@ public final class Settings {
     private boolean migrateLegacyHud;
     private List<Preset> presetCache;
     public record Preset(String name, Path path, JsonObject data) {}
-    public Settings() { this(FabricLoader.getInstance().getConfigDir().resolve("freevisuals")); }
+    public Settings() { this(FabricLoader.getInstance().getConfigDir().resolve(dev.freevisuals.client.Edition.LEGIT?"freevisuals-legit":"freevisuals")); }
     public Settings(Path directory) { this(directory,true); }
     private Settings(Path directory,boolean read){this.directory=directory;resetAll();if(read)load();}
     public static Settings detached(){return new Settings(Path.of("."),false);}
@@ -53,13 +55,13 @@ public final class Settings {
     public HudElement addMedia(){for(int i=2;i<=8;i++){var slot=HudElement.media(i);if(!mediaSlots.containsKey(slot)){mediaSlots.put(slot,new MediaSlot(slot.title,"",240,100));set(slot.option,1);set("mediaHud",1);place(slot,slot.defaults());return slot;}}return null;}
     public void removeMedia(HudElement slot){if(slot==HudElement.MEDIA){mediaFile="";mediaPrimaryEnabled=false;set("mediaPrimaryHud",0);}else{mediaSlots.remove(slot);set(slot.option,0);featureBinds.remove(slot.option);}place(slot,slot.defaults());}
     public boolean enabled(String key) { return value(key) > .5; }
-    public double configuredValue(String key){return values.getOrDefault(key,0d);}
-    public double value(String key) { return disabledFeatures.contains(key)?dev.freevisuals.client.input.FeatureBindings.NEUTRAL.getOrDefault(key,values.getOrDefault(key,0d)):values.getOrDefault(key,0d); }
+    public double configuredValue(String key){return dev.freevisuals.client.Edition.allowed(key)?values.getOrDefault(key,0d):0;}
+    public double value(String key) { if(!dev.freevisuals.client.Edition.allowed(key))return 0;return disabledFeatures.contains(key)?dev.freevisuals.client.input.FeatureBindings.NEUTRAL.getOrDefault(key,values.getOrDefault(key,0d)):values.getOrDefault(key,0d); }
     public int integer(String key) { return (int)Math.round(value(key)); }
-    public void set(String key, double value) { disabledFeatures.remove(key);values.put(key, Catalog.find(key).validate(value));if(key.equals("mediaPrimaryHud"))mediaPrimaryEnabled=values.get(key)>.5; }
+    public void set(String key, double value) { if(!dev.freevisuals.client.Edition.allowed(key))value=0;disabledFeatures.remove(key);values.put(key, Catalog.find(key).validate(value));if(key.equals("mediaPrimaryHud"))mediaPrimaryEnabled=values.get(key)>.5; }
     public void toggle(String key) { set(key, enabled(key) ? 0 : 1); }
     public int accent() { return enabled("customAccent")?integer("accentColor"):new int[]{0xBD86FF, 0xA69AFF, 0xDF9CFF}[Math.max(0,Math.min(2,integer("accent")))]; }
-    public void resetAll() { featureBinds.clear();disabledFeatures.clear();mediaSlots.clear();mediaPrimaryEnabled=true;mediaPrimaryName="Фото / видео 1";alertRules.clear();alertRules.addAll(dev.freevisuals.client.notifications.AlertRule.defaults());Catalog.options().forEach(o -> values.put(o.key(), o.initial()));resetHud(); }
+    public void resetAll() { featureBinds.clear();disabledFeatures.clear();mediaSlots.clear();mediaPrimaryEnabled=true;mediaPrimaryName="Фото / видео 1";alertRules.clear();alertRules.addAll(dev.freevisuals.client.notifications.AlertRule.defaults());Catalog.options().forEach(o -> values.put(o.key(), dev.freevisuals.client.Edition.allowed(o.key())?o.initial():0d));resetHud(); }
     public void resetPage(Catalog.Page page) { page.groups().forEach(g -> g.options().forEach(o -> set(o.key(), o.initial()))); }
     public JsonObject snapshot() {
         JsonObject root = new JsonObject(), settings = new JsonObject();
@@ -85,7 +87,7 @@ public final class Settings {
         if(root.has("alertRules")&&root.get("alertRules").isJsonArray()){alertRules.clear();var ids=new HashSet<String>();for(var v:root.getAsJsonArray("alertRules")){if(alertRules.size()>=32)break;try{var rule=dev.freevisuals.client.notifications.AlertRule.parse(v.getAsJsonObject());if(ids.add(rule.id()))alertRules.add(rule);}catch(RuntimeException ignored){}}}
         if(root.has("notificationAudio")&&root.get("notificationAudio").isJsonObject()){notificationFiles.clear();notificationNames.clear();var audio=root.getAsJsonObject("notificationAudio");for(var type:dev.freevisuals.client.notifications.NotificationFeed.Type.values())try{var v=audio.getAsJsonObject(type.name());String file=soundFile(v,"file");if(!file.isEmpty()){notificationFiles.put(type.name(),file);notificationNames.put(type.name(),soundName(v,"name"));}}catch(RuntimeException ignored){}}
         customHitSound=soundFile(root,"customHitSound");customKillSound=soundFile(root,"customKillSound");customHitName=soundName(root,"customHitName");customKillName=soundName(root,"customKillName");
-        chatBinds.clear();if(root.has("chatBinds")&&root.get("chatBinds").isJsonArray())for(var item:root.getAsJsonArray("chatBinds")){if(chatBinds.size()>=32)break;try{var b=item.getAsJsonObject();var bind=new ChatBind(b.get("id").getAsString(),key(b,"key",-1),b.get("message").getAsString());if(!bind.message().isBlank()&&!bind.message().equals("/"))chatBinds.add(bind);}catch(RuntimeException ignored){}}
+        chatBinds.clear();if(!dev.freevisuals.client.Edition.LEGIT&&root.has("chatBinds")&&root.get("chatBinds").isJsonArray())for(var item:root.getAsJsonArray("chatBinds")){if(chatBinds.size()>=32)break;try{var b=item.getAsJsonObject();var bind=new ChatBind(b.get("id").getAsString(),key(b,"key",-1),b.get("message").getAsString());if(!bind.message().isBlank()&&!bind.message().equals("/"))chatBinds.add(bind);}catch(RuntimeException ignored){}}
         if (root.has("settings") && root.get("settings").isJsonObject()) {
             JsonObject settings = root.getAsJsonObject("settings");
             Catalog.options().forEach(o -> { try { if (settings.has(o.key())) set(o.key(),settings.get(o.key()).getAsDouble()); } catch (RuntimeException ignored) {} });

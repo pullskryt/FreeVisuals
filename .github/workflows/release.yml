@@ -26,6 +26,11 @@ jobs:
           curl --fail --location --retry 3 https://github.com/pullskryt/FreeVisuals/releases/download/0.7.0-alpha.16/FreeVisuals-0.7.0-alpha.16-Fabric-1.21.11.zip --output "$RUNNER_TEMP/companions.zip"
           python3 scripts/package_release.py --previous-bundle "$RUNNER_TEMP/companions.zip"
           echo "version=$(sed -n 's/^mod_version=//p' gradle.properties)" >> "$GITHUB_OUTPUT"
+      - name: Build and package Legit edition
+        run: |
+          python3 scripts/prepare_legit.py
+          bash gradlew -p build/legit-project build legitSmoke startupSmoke --console=plain
+          python3 scripts/package_legit.py --previous-bundle "$RUNNER_TEMP/companions.zip" --output build/release
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}

@@ -1,1 +1,1 @@
-{"providers": [{"type": "bitmap", "file": "freevisuals:font/wings.png", "ascent": 7, "height": 8, "chars": ["\ue700"]}]}
+{"providers": [{"type": "bitmap", "file": "freevisuals:font/wings.png", "ascent": 7, "height": 8, "chars": [""]}, {"type": "bitmap", "file": "freevisuals:font/wings_legit.png", "ascent": 7, "height": 10, "chars": [""]}]}

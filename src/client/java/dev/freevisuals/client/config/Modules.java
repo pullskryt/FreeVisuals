@@ -10,7 +10,8 @@ public final class Modules {
     }
     public record Section(String title,List<Module> modules){}
     private static Module m(String key,int icon,String... children){return new Module(key,icon,List.of(children));}
-    public static List<Section> forPage(String page){return switch(page){
+    public static List<Section> forPage(String page){return all(page).stream().map(section->new Section(section.title(),section.modules().stream().filter(m->dev.freevisuals.client.Edition.allowed(m.key())).toList())).filter(section->!section.modules().isEmpty()).toList();}
+    private static List<Section> all(String page){return switch(page){
         case "effects"->List.of(
             new Section("ГОЛОВНЫЕ УБОРЫ",List.of(m("roosterHat",12,"roosterSounds","roosterVolume"),m("cosmeticHeadpiece",10,"headHalo","headHorns","headCrown","headpieceStyle","headpieceColor","headpieceAccent","headpieceSize","headpieceOffset","headpieceMotion"),m("chinaHat",11,"hatRadius","hatHeight","hatOpacity","hatAccent","hatColor","hatOutline"))),
             new Section("КОСМЕТИКА",List.of(m("cosmeticWind",8,"windStrength"),m("cosmeticPet",12,"livePet","petSounds","petVolume","petType","petSize","petDistance","petSide","petHeight","petColor","petAccent","petFaceColor","petMotion","petExpressions","petFace"),m("cosmeticWings",8,"wingsStyle","wingsAccent","wingsColor","wingsSecondary","wingsSize","wingsMotion","wingsOpacity","wingsGlow"),m("cosmeticMantle",9,"mantleStyle","mantleColor","mantleAccent","mantleTrim","mantleLength","mantleMotion","mantleCollision"))),

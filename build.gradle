@@ -371,3 +371,9 @@ tasks.register('betaFourSmoke', JavaExec) {
  classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.freevisuals.client.input.BetaFourSmoke'
 }
+
+tasks.register('legitSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.config.LegitSmoke'
+}
