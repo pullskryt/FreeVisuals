@@ -37,4 +37,10 @@ jobs:
             alpha="${FV_VERSION##*alpha.}"
             notes="docs/alpha$alpha.md"
           fi
-          gh release create "$FV_VERSION" build/release/* --target "$GITHUB_SHA" --title "FreeVisuals $FV_VERSION" --prerelease --notes-file "$notes"
+          if gh release view "$FV_VERSION" >/dev/null 2>&1; then
+            gh release upload "$FV_VERSION" build/release/* --clobber
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/$FV_VERSION" -f sha="$GITHUB_SHA"
+            gh release edit "$FV_VERSION" --title "FreeVisuals $FV_VERSION" --prerelease --notes-file "$notes"
+          else
+            gh release create "$FV_VERSION" build/release/* --target "$GITHUB_SHA" --title "FreeVisuals $FV_VERSION" --prerelease --notes-file "$notes"
+          fi

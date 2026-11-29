@@ -175,6 +175,8 @@ public final class Catalog {
                 range("crosshairGap", "Зазор прицела", "", 3, 0, 10, .5),
                 choice("crosshairColor", "Цвет прицела", "", 0, "Акцент", "Белый", "Зелёный", "Голубой"),
                 toggle("crosshairOutline", "Обводка прицела", "Тонкий чёрный контур", true),
+                toggle("crosshairCooldown", "Полоска восстановления", "Готовность удара мечом или топором под прицелом", true),
+                toggle("crosshairReady", "Подсветка готового удара", "Прицел зеленеет при полном восстановлении удара", true),
                 toggle("hitboxes", "Hitboxes", "Ванильные границы сущностей", false)),
             group("Приближение",
                 toggle("freecam", "Freecam", "Клиентская свободная камера · G · без зависимостей", false),

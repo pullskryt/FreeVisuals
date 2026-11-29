@@ -98,7 +98,8 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("Ц",List.of("notifyPlayer")),
         new ConfigKey.Feature("Ч",List.of("media2Hud","media3Hud","media4Hud","media5Hud","media6Hud","media7Hud","media8Hud")),
         new ConfigKey.Feature("Ш",List.of("customCursor","cursorSize","cursorHotspotX","cursorHotspotY")),
-        new ConfigKey.Feature("Щ",List.of("mediaPrimaryHud"))
+        new ConfigKey.Feature("Щ",List.of("mediaPrimaryHud")),
+        new ConfigKey.Feature("Ъ",List.of("crosshairCooldown","crosshairReady"))
     );
     private KeySchemaV1(){}
 }
