@@ -60,7 +60,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
             public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager){dev.freevisuals.client.render.ItemIcons.invalidate();}
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(FreeVisualsClient::onClientStarted);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{Freecam.stop();dev.freevisuals.client.media.LocalMedia.close();Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(ROOMS!=null)ROOMS.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{dev.freevisuals.client.input.CustomCursor.close();Freecam.stop();dev.freevisuals.client.media.LocalMedia.close();Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(ROOMS!=null)ROOMS.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
         AttackEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
             if(world.isClientSide()&&player==Minecraft.getInstance().player)dev.freevisuals.client.effects.CombatEffects.attack(entity);
             return InteractionResult.PASS;
@@ -81,6 +81,9 @@ public final class FreeVisualsClient implements ClientModInitializer {
     public static boolean watermarkVisible(){return CONFIG!=null&&CONFIG.enabled("watermark")&&(CONFIG.integer("watermarkMode")==0||down(CONFIG.watermarkKey));}
     private static void tick(Minecraft c){
         dev.freevisuals.client.ui.VisualUiSmoke.tick(c);
+        dev.freevisuals.client.notifications.Notifications.tick(c);
+        dev.freevisuals.client.input.FeatureBindings.tick(c);
+        dev.freevisuals.client.input.CustomCursor.tick(c);
         PerformanceSettings.tick(c);
         Freecam.tick(c);PearlBind.tick(c);AuctionWatch.tick(c);dev.freevisuals.client.uno.UnoRoom.tick(c);
         dev.freevisuals.client.media.LocalMedia.tick(c);
@@ -114,22 +117,24 @@ public final class FreeVisualsClient implements ClientModInitializer {
         if(CONFIG.enabled("noHurtCam")){if(previousDamageTilt==null)previousDamageTilt=c.options.damageTiltStrength().get();if(c.options.damageTiltStrength().get()!=0)c.options.damageTiltStrength().set(0.0);}else if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}
         if(Boolean.getBoolean("freevisuals.test.open")&&!testOpened&&c.screen instanceof TitleScreen){testOpened=true;c.setScreen(new GlassScreen(c.screen));}
     }
-    public static boolean safeSave(){try{CONFIG.save();return true;}catch(RuntimeException e){LOG.error("FreeVisuals could not save",e);return false;}}
+    public static boolean safeSave(){try{CONFIG.save();return true;}catch(RuntimeException e){LOG.error("FreeVisuals could not save",e);dev.freevisuals.client.notifications.Notifications.post(dev.freevisuals.client.notifications.NotificationFeed.Type.ERROR,dev.freevisuals.client.notifications.NotificationFeed.Channel.SYSTEM,"Не удалось сохранить настройки","Подробности находятся в latest.log");return false;}}
     public static boolean dialogHidesHud(){var screen=Minecraft.getInstance().screen;return screen instanceof dev.freevisuals.client.ui.VisualScreen||screen instanceof dev.freevisuals.client.ui.RoomsScreen||screen instanceof dev.freevisuals.client.ui.OnlineSettingsScreen||screen instanceof dev.freevisuals.client.ui.AudioSettingsScreen||screen instanceof dev.freevisuals.client.ui.MemberAudioScreen||screen instanceof dev.freevisuals.client.ui.WaypointsScreen||screen instanceof net.minecraft.client.gui.screens.DeathScreen;}
     public static void render(){
         if(CONFIG==null||renderFailed)return;var c=Minecraft.getInstance();if(c.getWindow().getWidth()<1||c.getWindow().getHeight()<1)return;
         dev.freevisuals.client.render.GlassShards.prune();
         boolean menu=c.screen instanceof GlassScreen||c.screen instanceof HudEditorScreen||c.screen instanceof dev.freevisuals.client.ui.VisualScreen;
-        if(!menu&&(c.player==null||(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))&&!dev.freevisuals.client.render.HudTransitions.hasGl())){dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
+        if(!menu&&(c.player==null||(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))&&!dev.freevisuals.client.render.HudTransitions.hasGl())){drawNotifications();dev.freevisuals.client.ui.ClosingWindows.finish(c);return;}
         try(var saved=new GlassRenderer.State()){
             if(c.screen instanceof GlassScreen screen){HudSystem.hide(RENDERER);screen.drawNative(RENDERER);}
             else if(c.screen instanceof HudEditorScreen editor)editor.drawNative(RENDERER);
             else if(c.screen instanceof dev.freevisuals.client.ui.VisualScreen screen){HudSystem.hide(RENDERER);screen.drawNative(RENDERER);}
             else{RENDERER.begin(1);RENDERER.capture((float)CONFIG.value("glassBlur"));if(c.options.hideGui||dialogHidesHud()||dev.freevisuals.client.ui.MenuSkin.applies(c.screen))HudSystem.hide(RENDERER);else {HudSystem.draw(RENDERER);dev.freevisuals.client.effects.KillOverlay.draw(RENDERER);}}
         }catch(Throwable error){renderFailed=true;LOG.error("FreeVisuals renderer disabled after an error; Minecraft rendering remains available",error);if(Boolean.getBoolean("freevisuals.test.stop"))c.stop();}
+        drawNotifications();
         dev.freevisuals.client.ui.ClosingWindows.finish(c);
         dev.freevisuals.client.ui.VisualUiSmoke.afterDraw(c);
     }
+    private static void drawNotifications(){try(var state=new GlassRenderer.State()){dev.freevisuals.client.notifications.Notifications.draw(RENDERER);}catch(Throwable error){LOG.warn("Notification drawing skipped",error);}}
     public static void postWorld(){
         if(CONFIG==null||renderFailed||Minecraft.getInstance().level==null)return;
         if(!dev.freevisuals.client.effects.KillOverlay.active()&&(!CONFIG.enabled("motionBlurEnabled")||CONFIG.value("motionBlur")==0)&&(!CONFIG.enabled("colorCorrection")||CONFIG.value("saturation")==100))return;

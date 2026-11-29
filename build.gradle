@@ -17,7 +17,7 @@ loom {
     runs {
         client {
             if (project.hasProperty('visualSmoke')) {
-                vmArgs '-Dfreevisuals.test.ui=true', "-Dfreevisuals.test.ui.dir=${file('../ui18').absolutePath}"
+                vmArgs '-Dfreevisuals.test.ui=true', "-Dfreevisuals.test.ui.dir=${file('../ui-beta4').absolutePath}"
                 programArgs '--width', '1280', '--height', '800'
             }
             if (project.hasProperty('nativeSmoke')) {
@@ -352,4 +352,22 @@ tasks.register('mediaSeventeenSmoke', JavaExec) {
  classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.freevisuals.client.render.MediaSeventeenSmoke'
  args file('../media17').absolutePath
+}
+
+tasks.register('betaSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.uno.BetaSmoke'
+}
+
+tasks.register('betaThreeSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.notifications.BetaThreeSmoke'
+}
+
+tasks.register('betaFourSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.input.BetaFourSmoke'
 }

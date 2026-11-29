@@ -9,7 +9,7 @@ public final class UnoGame {
   for(int c=0;c<4;c++)for(int rank=0;rank<13;rank++){deck.add(c*13+rank);if(rank!=0)deck.add(c*13+rank);}for(int i=0;i<4;i++){deck.add(52);deck.add(53);}Collections.shuffle(deck,random);
   for(int i=0;i<players;i++){hands.add(new ArrayList<>());take(i,7);}int first;do{first=deck.removeLast();deck.addFirst(first);}while(first>=52||first%13>=10);deck.removeFirst();discard.add(first);color=first/13;
  }
- public List<Integer> hand(int player){return List.copyOf(hands.get(player));}public int players(){return hands.size();}public int turn(){return turn;}public int color(){return color;}public int top(){return discard.getLast();}public int winner(){return winner;}public int revision(){return revision;}
+ public List<Integer> hand(int player){return List.copyOf(hands.get(player));}public int players(){return hands.size();}public int turn(){return turn;}public int color(){return color;}public int top(){return discard.getLast();}public int winner(){return winner;}public int revision(){return revision;}public int direction(){return direction;}
  public boolean legal(int player,int card){return winner<0&&turn==player&&hands.get(player).contains(card)&&(card>=52||card/13==color||top()<52&&card%13==top()%13)&&(card!=53||hands.get(player).stream().noneMatch(c->c<52&&c/13==color));}
  public boolean play(int player,int card,int chosenColor){if(!legal(player,card)||chosenColor<0||chosenColor>3)return false;hands.get(player).remove(Integer.valueOf(card));discard.add(card);color=card>=52?chosenColor:card/13;int rank=card<52?card%13:-1;
   if(rank==11)direction=-direction;int next=next(player);if(rank==12||card==53){take(next,card==53?4:2);next=next(next);}else if(rank==10||rank==11&&hands.size()==2)next=next(next);

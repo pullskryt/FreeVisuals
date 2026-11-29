@@ -26,6 +26,8 @@ public final class FontAtlasSmoke {
             for(String name:new String[]{"guiW","guiH"}){var f=GlassRenderer.class.getDeclaredField(name);f.setAccessible(true);f.setFloat(renderer,name.equals("guiW")?w:h);}
             var vao=GlassRenderer.class.getDeclaredField("vao");vao.setAccessible(true);glBindVertexArray(vao.getInt(renderer));
             glDisable(GL_DEPTH_TEST);glEnable(GL_BLEND);glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
+            verifyNoArtifacts(renderer,w,h);
+            glClearColor(.06f,.05f,.09f,1);glClear(GL_COLOR_BUFFER_BIT);
             renderer.text("FreeVisuals",35,22,32,0xFFBD86FF);
             renderer.text("Визуальные эффекты",35,83,27,0xFFF0E5FB);
             renderer.text("Интерфейс / Кейбинды / Пресеты",35,140,23,0xFFF0E5FB);
@@ -38,4 +40,16 @@ public final class FontAtlasSmoke {
             ImageIO.write(image,"png",Path.of(args[0]).toFile());System.out.println("FONT_ATLAS_SMOKE_OK foreground="+foreground+" GL="+glGetString(GL_VERSION));
         }finally{GLFW.glfwDestroyWindow(window);GLFW.glfwTerminate();}
     }
+    private static void verifyNoArtifacts(GlassRenderer renderer,int w,int h)throws Exception {
+        // Reproduce a bright dirty atlas row next to the first glyphs, on a light background.
+        renderer.text("Микрофон: переключать В · Аудиоустройства",35,30,20,0xFFFFFFFF);
+        var pages=GlassRenderer.class.getDeclaredField("fonts");pages.setAccessible(true);var textures=new java.util.ArrayList<Integer>();
+        for(Object page:((java.util.Map<?,?>)pages.get(renderer)).values()){var f=page.getClass().getDeclaredField("texture");f.setAccessible(true);int texture=f.getInt(page);textures.add(texture);glBindTexture(GL_TEXTURE_2D,texture);var dirty=BufferUtils.createByteBuffer(1024);for(int i=0;i<1024;i++)dirty.put((byte)255);dirty.flip();glPixelStorei(GL_UNPACK_ALIGNMENT,1);glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1024,1,GL_RED,GL_UNSIGNED_BYTE,dirty);}
+        glClearColor(.45f,.5f,.6f,1);glClear(GL_COLOR_BUFFER_BIT);renderer.text("Микрофон: переключать В · Аудиоустройства",35,30,20,0xFFFFFFFF);glFinish();var pixels=BufferUtils.createByteBuffer(w*h*4);glReadPixels(0,0,w,h,GL_RGBA,GL_UNSIGNED_BYTE,pixels);int dark=0;
+        for(int i=0;i<w*h;i++)if((pixels.get(i*4)&255)<111||(pixels.get(i*4+1)&255)<124||(pixels.get(i*4+2)&255)<150)dark++;
+        if(dark!=0)throw new AssertionError("Black text artefacts on light surface: "+dark+" pixels");
+        for(int texture:textures){glBindTexture(GL_TEXTURE_2D,texture);glTexSubImage2D(GL_TEXTURE_2D,0,0,0,1024,1,GL_RED,GL_UNSIGNED_BYTE,BufferUtils.createByteBuffer(1024));}
+        System.out.println("FONT_ARTEFACT_OK zero dark pixels, poisoned atlas borders, Cyrillic and Latin");
+    }
+
 }

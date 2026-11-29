@@ -18,9 +18,9 @@ public final class ConfigKey {
         StringBuilder result=new StringBuilder("FV1");
         for(Feature feature:schema()){
             result.append('|').append(feature.letter).append('=');boolean first=true;
-            for(String key:feature.options){if(!first)result.append(',');first=false;Option option=Catalog.find(key);result.append(Long.toString(Math.round(settings.value(key)/option.step()),36));}
+            for(String key:feature.options){if(!first)result.append(',');first=false;Option option=Catalog.find(key);result.append(Long.toString(Math.round(settings.configuredValue(key)/option.step()),36));}
         }
-        JsonObject metadata=settings.snapshot();metadata.remove("settings");for(String local:List.of("mediaFile","skullFolder"))metadata.remove(local);
+        JsonObject metadata=settings.snapshot();metadata.remove("settings");if(metadata.has("mediaSlots"))for(var entry:metadata.getAsJsonObject("mediaSlots").entrySet())entry.getValue().getAsJsonObject().remove("file");for(String local:List.of("mediaFile","skullFolder","notificationAudio","cursorFile","cursorName"))metadata.remove(local);
         try{
             ByteArrayOutputStream packed=new ByteArrayOutputStream();try(var stream=new DeflaterOutputStream(packed)){stream.write(JSON.toJson(metadata).getBytes(StandardCharsets.UTF_8));}
             result.append("|~=").append(Base64.getUrlEncoder().withoutPadding().encodeToString(packed.toByteArray()));

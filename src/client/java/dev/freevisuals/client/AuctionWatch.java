@@ -25,7 +25,7 @@ public final class AuctionWatch {
             if(seen.add(key)){count++;if(first.isEmpty())first=stack.getHoverName().getString();}
         }
         if(seen.size()>2048)seen.clear();
-        if(count>0){c.gui.getChat().addMessage(Component.literal("[FV Аукцион] Найдено: "+first+(count>1?" · ещё "+(count-1):"")).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE));dev.freevisuals.client.ui.UiSounds.marker();}
+        if(count>0){String message=first+(count>1?" · ещё "+(count-1):"");dev.freevisuals.client.notifications.Notifications.post(dev.freevisuals.client.notifications.NotificationFeed.Type.SUCCESS,dev.freevisuals.client.notifications.NotificationFeed.Channel.AUCTION,"Товар найден",message);if(!s.enabled("notifications"))c.gui.getChat().addMessage(Component.literal("[FV Аукцион] "+message));}
     }
     private AuctionWatch(){}
 }
