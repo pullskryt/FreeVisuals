@@ -23,7 +23,8 @@ def package(previous: Path, output: Path):
         raise ValueError("Companion bundle checksum differs from the reviewed alpha.16 release")
     output.mkdir(parents=True, exist_ok=True)
     shutil.copy2(jar, output / jar.name)
-    notes = (ROOT / f"docs/alpha{version.split('alpha.')[1]}.md").read_text()
+    notes_file = "beta-pre4.md" if "-beta-pre." in version else f"alpha{version.split('alpha.')[1]}.md"
+    notes = (ROOT / "docs" / notes_file).read_text()
     instruction = f"FreeVisuals {version} / Minecraft 1.21.11 / Java 21\n\nУстанови Fabric Loader для Minecraft 1.21.11. Содержимое mods перенеси в папку mods игры. Удали старый JAR FreeVisuals: одновременно должна быть одна версия. Меню: Right Shift. Minecraft и Fabric Loader в архив не входят. IAS и Simple Voice Chat — отдельные необязательные моды.\n\n{notes}"
     bundle = output / f"FreeVisuals-{version}-Fabric-1.21.11.zip"
     with zipfile.ZipFile(previous) as old, zipfile.ZipFile(bundle, "w", zipfile.ZIP_DEFLATED) as new:

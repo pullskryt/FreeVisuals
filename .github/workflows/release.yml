@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Build and verify
-        run: bash gradlew build alphaSeventeenSmoke configKeySmoke startupSmoke roomChatSmoke voiceGainSmoke --console=plain
+        run: bash gradlew build betaFourSmoke betaThreeSmoke betaSmoke alphaSeventeenSmoke configKeySmoke startupSmoke roomChatSmoke voiceGainSmoke --console=plain
       - name: Prepare release
         id: version
         run: |
@@ -31,5 +31,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           FV_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          alpha="${FV_VERSION##*alpha.}"
-          gh release create "$FV_VERSION" build/release/* --target "$GITHUB_SHA" --title "FreeVisuals $FV_VERSION" --prerelease --notes-file "docs/alpha$alpha.md"
+          if [[ "$FV_VERSION" == *-beta-pre.* ]]; then
+            notes="docs/beta-pre4.md"
+          else
+            alpha="${FV_VERSION##*alpha.}"
+            notes="docs/alpha$alpha.md"
+          fi
+          gh release create "$FV_VERSION" build/release/* --target "$GITHUB_SHA" --title "FreeVisuals $FV_VERSION" --prerelease --notes-file "$notes"
