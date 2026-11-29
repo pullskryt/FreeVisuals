@@ -50,11 +50,13 @@ public final class CosmeticModels {
             leaf(m.surface,crescent,.07f,color,accent,255);tube(m.light,crescent,.008f,accent,accent,40,6,true);
             for(int sign:new int[]{-1,1}){Vector3f center=new Vector3f(sign*.24f,.65f,-.21f);crystal(m.surface,center,new Vector3f(0,1,0),.14f,.027f,color,accent);}
         }else if(style==4){
-            ring(m.surface,new Vector3f(0,.49f,0),.27f,.018f,color,64,8,0);
-            for(int sign:new int[]{-1,1}){Vector3f a=new Vector3f(sign*.11f,.50f,-.13f),b=new Vector3f(sign*.43f,.50f,-.10f),c=new Vector3f(sign*.31f,.94f,-.035f),back=new Vector3f(sign*.27f,.55f,.13f);
+            // The player head is x/z ±.25 and y 0.. .5 in this bone space.
+            // The default mounting offset is +.10: compensate it here so both bases meet the top face.
+            ring(m.surface,new Vector3f(0,.395f,0),.238f,.010f,color,64,8,0);
+            for(int sign:new int[]{-1,1}){Vector3f a=new Vector3f(sign*.065f,.395f,-.13f),b=new Vector3f(sign*.24f,.395f,-.10f),c=new Vector3f(sign*.185f,.74f,-.035f),back=new Vector3f(sign*.17f,.405f,.10f);
                 m.surface.triangle(a,b,c,0xFF000000|color,0xFF000000|mix(color,accent,.35f),0xFF000000|mix(color,0xFFFFFF,.35f));m.surface.triangle(a,c,back,0xFF000000|color,0xFF000000|color,0xFF000000|mix(color,0x000000,.25f));m.surface.triangle(b,back,c,0xFF000000|color,0xFF000000|color,0xFF000000|color);
-                m.surface.triangle(new Vector3f(sign*.18f,.54f,-.135f),new Vector3f(sign*.37f,.54f,-.115f),new Vector3f(sign*.30f,.84f,-.065f),0xFF000000|mix(accent,0xFFFFFF,.2f),0xFF000000|accent,0xFF000000|mix(accent,0xFFFFFF,.5f));
-                tube(m.light,t->new Vector3f(a).lerp(c,(float)t),.006f,accent,accent,20,5,true);
+                m.surface.triangle(new Vector3f(sign*.105f,.43f,-.135f),new Vector3f(sign*.215f,.43f,-.115f),new Vector3f(sign*.18f,.66f,-.065f),0xFF000000|mix(accent,0xFFFFFF,.2f),0xFF000000|accent,0xFF000000|mix(accent,0xFFFFFF,.5f));
+                tube(m.light,t->new Vector3f(a).lerp(c,(float)t),.005f,accent,accent,20,5,true);
             }
         }else{
             ring(m.surface,new Vector3f(0,.51f,0),.286f,.022f,color,64,10,0);

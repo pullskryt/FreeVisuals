@@ -29,6 +29,8 @@ public final class NativeMesh {
         public void triangle(Vector3f a,Vector3f b,Vector3f c,int ca,int cb,int cc){if(used+27>9*65532)return;revision++;vertex(a,0,0,ca);vertex(b,0,0,cb);vertex(c,0,0,cc);}
         public void line(Vector3f a,Vector3f b,float width,int color){Vector3f delta=new Vector3f(b).sub(a),side=new Vector3f(delta).cross(new Vector3f(a).add(b).mul(-.5f));if(side.lengthSquared()<1e-8)side.set(width,0,0);else side.normalize(width/2);quad(new Vector3f(a).sub(side),new Vector3f(b).sub(side),new Vector3f(b).add(side),new Vector3f(a).add(side),color);}
     }
+    /** Release an owned preview mesh when its screen closes. World meshes remain reusable. */
+    public void close(){if(program!=0)glDeleteProgram(program);if(vao!=0)glDeleteVertexArrays(vao);if(vbo!=0)glDeleteBuffers(vbo);if(skinSampler!=0)glDeleteSamplers(skinSampler);if(fontSampler!=0)glDeleteSamplers(fontSampler);program=vao=vbo=skinSampler=fontSampler=0;upload=null;uploaded=null;uploadedRevision=-1;}
     public void draw(Builder builder,Matrix4fc matrix,int texture){
         draw(builder,matrix,texture,1);
     }

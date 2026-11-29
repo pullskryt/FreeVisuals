@@ -11,11 +11,18 @@ import java.util.*;
 public final class Settings {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private final Path directory;
+    public final EnumMap<HudElement,MediaSlot> mediaSlots=new EnumMap<>(HudElement.class);
+    public boolean mediaPrimaryEnabled=true;public String mediaPrimaryName="Фото / видео 1";
+    public final Map<String,Integer> featureBinds=new LinkedHashMap<>();
+    public final Set<String> disabledFeatures=new HashSet<>();
     private final Map<String, Double> values = new LinkedHashMap<>();
+    public final List<dev.freevisuals.client.notifications.AlertRule> alertRules=new ArrayList<>();
+    public final Map<String,String> notificationFiles=new HashMap<>(),notificationNames=new HashMap<>();
     public final List<ChatBind> chatBinds=new ArrayList<>();
     public String discordApplicationId="",discordAssetKey="freevisuals";
     public String streamerNick="";
     // Machine-local paths are intentionally excluded from shared FV1 keys.
+    public String cursorFile="",cursorName="";
     public String mediaFile="",skullFolder="",auctionQuery="",auctionTitle="Аукцион";
     public int freecamKey=GLFW.GLFW_KEY_G,pearlKey=-102;
     public String fakeName="FreeVisuals",customTotemSound="",customTotemName="";
@@ -39,21 +46,31 @@ public final class Settings {
     public void place(HudElement element,HudPlacement placement){hud.put(element,placement);}
     public void resetHud(){for(var element:HudElement.values())hud.put(element,element.defaults());}
     public void migrateHud(float width,float height){if(migrateLegacyHud&&width>0&&height>0){place(HudElement.WATERMARK,new HudPlacement(hudX/width,hudY/height,1,0,0));migrateLegacyHud=false;}}
+    public MediaSlot media(HudElement slot){if(slot==HudElement.MEDIA)return new MediaSlot(mediaPrimaryName,mediaFile,integer("mediaWidth"),integer("mediaOpacity"));return mediaSlots.getOrDefault(slot,new MediaSlot(slot.title,"",240,100));}
+    public void media(HudElement slot,MediaSlot value){if(!slot.media())throw new IllegalArgumentException("Not media");if(slot==HudElement.MEDIA){mediaPrimaryName=value.name();mediaFile=value.file();set("mediaWidth",value.width());set("mediaOpacity",value.opacity());}else mediaSlots.put(slot,value);}
+    public boolean hasMedia(HudElement slot){return slot==HudElement.MEDIA||mediaSlots.containsKey(slot);}
+    public boolean mediaEnabled(HudElement slot){return enabled("mediaHud")&&(slot==HudElement.MEDIA?mediaPrimaryEnabled:enabled(slot.option));}
+    public HudElement addMedia(){for(int i=2;i<=8;i++){var slot=HudElement.media(i);if(!mediaSlots.containsKey(slot)){mediaSlots.put(slot,new MediaSlot(slot.title,"",240,100));set(slot.option,1);set("mediaHud",1);place(slot,slot.defaults());return slot;}}return null;}
+    public void removeMedia(HudElement slot){if(slot==HudElement.MEDIA){mediaFile="";mediaPrimaryEnabled=false;set("mediaPrimaryHud",0);}else{mediaSlots.remove(slot);set(slot.option,0);featureBinds.remove(slot.option);}place(slot,slot.defaults());}
     public boolean enabled(String key) { return value(key) > .5; }
-    public double value(String key) { return values.getOrDefault(key, 0.0); }
+    public double configuredValue(String key){return values.getOrDefault(key,0d);}
+    public double value(String key) { return disabledFeatures.contains(key)?dev.freevisuals.client.input.FeatureBindings.NEUTRAL.getOrDefault(key,values.getOrDefault(key,0d)):values.getOrDefault(key,0d); }
     public int integer(String key) { return (int)Math.round(value(key)); }
-    public void set(String key, double value) { values.put(key, Catalog.find(key).validate(value)); }
+    public void set(String key, double value) { disabledFeatures.remove(key);values.put(key, Catalog.find(key).validate(value));if(key.equals("mediaPrimaryHud"))mediaPrimaryEnabled=values.get(key)>.5; }
     public void toggle(String key) { set(key, enabled(key) ? 0 : 1); }
     public int accent() { return enabled("customAccent")?integer("accentColor"):new int[]{0xBD86FF, 0xA69AFF, 0xDF9CFF}[Math.max(0,Math.min(2,integer("accent")))]; }
-    public void resetAll() { Catalog.options().forEach(o -> values.put(o.key(), o.initial()));resetHud(); }
-    public void resetPage(Catalog.Page page) { page.groups().forEach(g -> g.options().forEach(o -> values.put(o.key(), o.initial()))); }
+    public void resetAll() { featureBinds.clear();disabledFeatures.clear();mediaSlots.clear();mediaPrimaryEnabled=true;mediaPrimaryName="Фото / видео 1";alertRules.clear();alertRules.addAll(dev.freevisuals.client.notifications.AlertRule.defaults());Catalog.options().forEach(o -> values.put(o.key(), o.initial()));resetHud(); }
+    public void resetPage(Catalog.Page page) { page.groups().forEach(g -> g.options().forEach(o -> set(o.key(), o.initial()))); }
     public JsonObject snapshot() {
         JsonObject root = new JsonObject(), settings = new JsonObject();
         values.forEach(settings::addProperty); root.add("settings", settings);
+        var media=new JsonObject();mediaSlots.forEach((slot,value)->media.add(slot.name(),value.json()));root.add("mediaSlots",media);root.addProperty("mediaPrimaryEnabled",mediaPrimaryEnabled);root.addProperty("mediaPrimaryName",mediaPrimaryName);
+        root.add("featureBinds",GSON.toJsonTree(featureBinds));root.add("disabledFeatures",GSON.toJsonTree(disabledFeatures));
+        JsonArray alerts=new JsonArray();for(var rule:alertRules)alerts.add(rule.json());root.add("alertRules",alerts);JsonObject audio=new JsonObject();notificationFiles.forEach((type,file)->{var v=new JsonObject();v.addProperty("file",file);v.addProperty("name",notificationNames.getOrDefault(type,"Свой звук"));audio.add(type,v);});root.add("notificationAudio",audio);
         root.addProperty("profile", profile); root.addProperty("menuKey", menuKey);
         root.addProperty("freelookKey",freelookKey); root.addProperty("zoomKey", zoomKey); root.addProperty("watermarkKey", watermarkKey);
         root.addProperty("discordApplicationId",discordApplicationId);root.addProperty("discordAssetKey",discordAssetKey);
-        root.addProperty("mediaFile",mediaFile);root.addProperty("skullFolder",skullFolder);root.addProperty("auctionQuery",auctionQuery);root.addProperty("auctionTitle",auctionTitle);root.addProperty("freecamKey",freecamKey);root.addProperty("pearlKey",pearlKey);
+        root.addProperty("cursorFile",cursorFile);root.addProperty("cursorName",cursorName);root.addProperty("mediaFile",mediaFile);root.addProperty("skullFolder",skullFolder);root.addProperty("auctionQuery",auctionQuery);root.addProperty("auctionTitle",auctionTitle);root.addProperty("freecamKey",freecamKey);root.addProperty("pearlKey",pearlKey);
         root.addProperty("streamerNick",streamerNick);root.addProperty("fakeName",fakeName);root.add("fakeGear",GSON.toJsonTree(fakeGear));root.addProperty("customTotemSound",customTotemSound);root.addProperty("customTotemName",customTotemName);
         root.addProperty("customHitSound",customHitSound);root.addProperty("customKillSound",customKillSound);root.addProperty("customHitName",customHitName);root.addProperty("customKillName",customKillName);
         JsonArray macros=new JsonArray();for(var bind:chatBinds){JsonObject b=new JsonObject();b.addProperty("id",bind.id());b.addProperty("key",bind.key());b.addProperty("message",bind.message());macros.add(b);}root.add("chatBinds",macros);
@@ -62,8 +79,11 @@ public final class Settings {
     }
     public void apply(JsonObject root) {
         if(!root.has("settings")||!root.get("settings").isJsonObject())throw new IllegalArgumentException("Missing settings object");
+        var previousMedia=new EnumMap<HudElement,MediaSlot>(mediaSlots);
         migrateLegacyHud=false;
         resetAll();
+        if(root.has("alertRules")&&root.get("alertRules").isJsonArray()){alertRules.clear();var ids=new HashSet<String>();for(var v:root.getAsJsonArray("alertRules")){if(alertRules.size()>=32)break;try{var rule=dev.freevisuals.client.notifications.AlertRule.parse(v.getAsJsonObject());if(ids.add(rule.id()))alertRules.add(rule);}catch(RuntimeException ignored){}}}
+        if(root.has("notificationAudio")&&root.get("notificationAudio").isJsonObject()){notificationFiles.clear();notificationNames.clear();var audio=root.getAsJsonObject("notificationAudio");for(var type:dev.freevisuals.client.notifications.NotificationFeed.Type.values())try{var v=audio.getAsJsonObject(type.name());String file=soundFile(v,"file");if(!file.isEmpty()){notificationFiles.put(type.name(),file);notificationNames.put(type.name(),soundName(v,"name"));}}catch(RuntimeException ignored){}}
         customHitSound=soundFile(root,"customHitSound");customKillSound=soundFile(root,"customKillSound");customHitName=soundName(root,"customHitName");customKillName=soundName(root,"customKillName");
         chatBinds.clear();if(root.has("chatBinds")&&root.get("chatBinds").isJsonArray())for(var item:root.getAsJsonArray("chatBinds")){if(chatBinds.size()>=32)break;try{var b=item.getAsJsonObject();var bind=new ChatBind(b.get("id").getAsString(),key(b,"key",-1),b.get("message").getAsString());if(!bind.message().isBlank()&&!bind.message().equals("/"))chatBinds.add(bind);}catch(RuntimeException ignored){}}
         if (root.has("settings") && root.get("settings").isJsonObject()) {
@@ -84,14 +104,20 @@ public final class Settings {
         if(root.has("hud")&&root.get("hud").isJsonObject()){
             JsonObject layout=root.getAsJsonObject("hud");for(var element:HudElement.values())if(layout.has(element.name())&&layout.get(element.name()).isJsonObject()){var v=layout.getAsJsonObject(element.name());HudPlacement previous=placement(element);place(element,new HudPlacement(number(v,"x",previous.x(),0,1),number(v,"y",previous.y(),0,1),number(v,"scale",previous.scale(),.4,2.5),number(v,"anchorX",previous.anchorX(),0,1),number(v,"anchorY",previous.anchorY(),0,1)));}
         }else if(root.has("hudX")||root.has("hudY"))migrateLegacyHud=true;
+        mediaPrimaryEnabled=!root.has("mediaPrimaryEnabled")||root.get("mediaPrimaryEnabled").getAsBoolean();if(root.getAsJsonObject("settings").has("mediaPrimaryHud"))mediaPrimaryEnabled=enabled("mediaPrimaryHud");else set("mediaPrimaryHud",mediaPrimaryEnabled?1:0);mediaPrimaryName=localText(root,"mediaPrimaryName","Фото / видео 1",70);
+        if(root.has("mediaSlots")&&root.get("mediaSlots").isJsonObject())for(var entry:root.getAsJsonObject("mediaSlots").entrySet())try{var slot=HudElement.valueOf(entry.getKey());if(slot.media()&&slot!=HudElement.MEDIA)mediaSlots.put(slot,MediaSlot.parse(entry.getValue().getAsJsonObject(),previousMedia.containsKey(slot)?previousMedia.get(slot).file():""));}catch(RuntimeException ignored){}
+        cursorFile=localText(root,"cursorFile",cursorFile,80);if(!cursorFile.isBlank()&&!cursorFile.matches("[a-f0-9-]{36}\\.png"))cursorFile="";cursorName=localText(root,"cursorName",cursorName,160);
         mediaFile=localText(root,"mediaFile",mediaFile,2048);skullFolder=localText(root,"skullFolder",skullFolder,2048);auctionQuery=localText(root,"auctionQuery","",128);auctionTitle=localText(root,"auctionTitle","Аукцион",128);
         freecamKey=key(root,"freecamKey",GLFW.GLFW_KEY_G);pearlKey=(int)number(root,"pearlKey",-102,-111,GLFW.GLFW_KEY_LAST);if(!validPearlKey(pearlKey))pearlKey=-102;
+        if(root.has("featureBinds")&&root.get("featureBinds").isJsonObject()){var definitions=dev.freevisuals.client.input.FeatureBindings.definitions();for(var entry:root.getAsJsonObject("featureBinds").entrySet())try{int key=entry.getValue().getAsInt();if(definitions.containsKey(entry.getKey())&&key!=-1&&dev.freevisuals.client.input.FeatureBindings.valid(key))featureBinds.put(entry.getKey(),key);}catch(RuntimeException ignored){}}
+        if(root.has("disabledFeatures")&&root.get("disabledFeatures").isJsonArray())for(var item:root.getAsJsonArray("disabledFeatures"))try{String key=item.getAsString();if(dev.freevisuals.client.input.FeatureBindings.NEUTRAL.containsKey(key))disabledFeatures.add(key);}catch(RuntimeException ignored){}
         repairKeyConflicts();
+        var requestedBinds=new LinkedHashMap<>(featureBinds);featureBinds.clear();for(var entry:requestedBinds.entrySet())if(!conflicts("feature:"+entry.getKey(),entry.getValue()))featureBinds.put(entry.getKey(),entry.getValue());
     }
     public static boolean validPearlKey(int key){return key==-1||key>=32&&key<=GLFW.GLFW_KEY_LAST||key<=-100&&key>=-107||key==-110||key==-111;}
     private static String localText(JsonObject o,String key,String fallback,int max){try{String v=o.get(key).getAsString().replaceAll("[\\p{Cntrl}]","");return v.substring(0,Math.min(max,v.length()));}catch(Exception e){return fallback;}}
     private void repairKeyConflicts(){if(menuKey<GLFW.GLFW_KEY_SPACE)menuKey=GLFW.GLFW_KEY_RIGHT_SHIFT;if(zoomKey==menuKey)zoomKey=GLFW.GLFW_KEY_UNKNOWN;if(watermarkKey==menuKey||watermarkKey>=0&&watermarkKey==zoomKey)watermarkKey=GLFW.GLFW_KEY_UNKNOWN;if(freelookKey==menuKey||freelookKey>=0&&(freelookKey==zoomKey||freelookKey==watermarkKey))freelookKey=GLFW.GLFW_KEY_UNKNOWN;if(freecamKey>=0&&(List.of(menuKey,zoomKey,watermarkKey,freelookKey).contains(freecamKey)||chatBinds.stream().anyMatch(b->b.key()==freecamKey)))freecamKey=-1;if(pearlKey>=0&&(pearlKey==freecamKey||List.of(menuKey,zoomKey,watermarkKey,freelookKey).contains(pearlKey)))pearlKey=-1;Set<Integer> keys=new HashSet<>(List.of(menuKey,zoomKey,watermarkKey,freelookKey,freecamKey,pearlKey));Set<String> ids=new HashSet<>();for(int i=0;i<chatBinds.size();i++){var b=chatBinds.get(i);if(!ids.add(b.id())){chatBinds.remove(i--);continue;}if(b.key()>=0&&!keys.add(b.key()))chatBinds.set(i,new ChatBind(b.id(),-1,b.message()));}}
-    public boolean conflicts(String binding,int key){return (key>=0||key<=-100)&&(!binding.equals("freecam")&&freecamKey==key||!binding.equals("pearl")&&pearlKey==key||!binding.equals("menu")&&menuKey==key||!binding.equals("zoom")&&zoomKey==key||!binding.equals("watermark")&&watermarkKey==key||!binding.equals("freelook")&&freelookKey==key||chatBinds.stream().anyMatch(b->!("macro:"+b.id()).equals(binding)&&b.key()==key));}
+    public boolean conflicts(String binding,int key){return (key>=0||key<=-100)&&(!binding.equals("freecam")&&freecamKey==key||!binding.equals("pearl")&&pearlKey==key||!binding.equals("menu")&&menuKey==key||!binding.equals("zoom")&&zoomKey==key||!binding.equals("watermark")&&watermarkKey==key||!binding.equals("freelook")&&freelookKey==key||chatBinds.stream().anyMatch(b->!("macro:"+b.id()).equals(binding)&&b.key()==key)||featureBinds.entrySet().stream().anyMatch(e->!("feature:"+e.getKey()).equals(binding)&&e.getValue()==key));}
     private static int key(JsonObject o,String name,int fallback) { int key=(int)number(o,name,fallback,GLFW.GLFW_KEY_UNKNOWN,GLFW.GLFW_KEY_LAST);return key==GLFW.GLFW_KEY_UNKNOWN||key>=GLFW.GLFW_KEY_SPACE?key:fallback; }
     private static String presenceString(JsonObject o,String key,String fallback){try{String s=o.get(key).getAsString().strip();return s.length()<=128?s:fallback;}catch(RuntimeException e){return fallback;}}
     private static String soundFile(JsonObject o,String key){try{String s=o.get(key).getAsString();return s.matches("[a-f0-9-]{36}\\.(ogg|wav)")?s:"";}catch(Exception e){return "";}}

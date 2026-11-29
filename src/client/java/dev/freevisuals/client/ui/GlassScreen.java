@@ -72,6 +72,8 @@ public final class GlassScreen extends Screen {
         }
     }
     private void layer(GlassRenderer r,String name){GlassShards.begin(name,hiding.contains(name));r.opacity(open*progress(name));}
+    private final java.util.List<OptionBind> optionBinds=new java.util.ArrayList<>();
+    private record OptionBind(String key,float x,float y,float w,float h){boolean contains(float a,float b){return a>=x&&a<x+w&&b>=y&&b<y+h;}}
     private record ModuleHit(float x,float y,float w,float h,Modules.Module module){boolean contains(float mx,float my){return mx>=x&&mx<x+w&&my>=y&&my<y+h;}}
     private record Hit(float x,float y,float w,float h,Runnable click,DoubleConsumer drag) {
         boolean contains(float mx,float my){return mx>=x&&mx<=x+w&&my>=y&&my<=y+h;}
@@ -96,9 +98,10 @@ public final class GlassScreen extends Screen {
         double[] px={0},py={0};GLFW.glfwGetCursorPos(minecraft.getWindow().handle(),px,py);mouseX=(float)(px[0]*minecraft.getWindow().getWidth()/minecraft.getWindow().getScreenWidth()/scale);mouseY=(float)(py[0]*minecraft.getWindow().getHeight()/minecraft.getWindow().getScreenHeight()/scale);
         float target=1;if(!closing)open+= (target-open)*Math.min(1,dt*(closing?15:11));if(!settings.enabled("animations"))open=target;
         float ease=1-(float)Math.pow(1-open,3);x=(minecraft.getWindow().getWidth()/scale-W)/2;y=(minecraft.getWindow().getHeight()/scale-H)/2+(1-ease)*130;
-        hits.clear();moduleHits.clear();r.begin(scale);r.capture((float)settings.value("glassBlur"));r.opacity(open);GlassShards.prune();GlassShards.begin("menu",closing);r.window(x,y,W,H,29);
+        hits.clear();moduleHits.clear();optionBinds.clear();r.begin(scale);r.capture((float)settings.value("glassBlur"));r.opacity(open);GlassShards.prune();GlassShards.begin("menu",closing);r.window(x,y,W,H,29);
         r.solid(x,y+64,W,1,.5f,0x24FFFFFF);r.solid(x+SIDE,y+65,1,H-65,.5f,0x18FFFFFF);
-        Icons.wings(r,x+26,y+24,27,accent());r.heading("FreeVisuals",x+63,r.centeredTop("FreeVisuals",y,64,20),20,0xFFF6EFFF);r.text("0.7 ALPHA",x+63+r.headingWidth("FreeVisuals",20)+12,r.centeredTop("0.7 ALPHA",y,64,9),9,0xC9EADCF5);r.text("MINECRAFT 1.21.11 / FABRIC",x+388,y+25,8,0xCFE4D4F1);
+        Icons.wings(r,x+26,y+24,27,accent());r.heading("FreeVisuals",x+63,r.centeredTop("FreeVisuals",y,64,20),20,0xFFF6EFFF);r.text("0.7 ALPHA",x+63+r.headingWidth("FreeVisuals",20)+12,r.centeredTop("0.7 ALPHA",y,64,9),9,0xC9EADCF5);r.text("MINECRAFT 1.21.11 / FABRIC",x+340,y+25,8,0xCFE4D4F1);
+        button(r,x+W-375,y+17,122,31,"События · "+dev.freevisuals.client.notifications.Notifications.FEED.unread(),()->minecraft.setScreen(new dev.freevisuals.client.notifications.NotificationScreen(this)),-1);
         button(r,x+W-242,y+17,127,31,settings.profile,()->changePage(Catalog.PAGES.get(5)),5);
         button(r,x+W-104,y+17,84,31,keyName(settings.menuKey),this::onClose,7);
         button(r,x+23,y+H-162,31,25,"−",()->{settings.set("menuScale",settings.value("menuScale")-5);commit();},-1);r.centeredText(settings.integer("menuScale")+"%",x+59,y+H-162,60,25,10,0xFFE4CEEF);button(r,x+124,y+H-162,31,25,"+",()->{settings.set("menuScale",settings.value("menuScale")+5);commit();},-1);
@@ -159,14 +162,15 @@ public final class GlassScreen extends Screen {
     private float baseScale(){return Math.max(.3f,Math.min(1.7f,Math.min(minecraft.getWindow().getWidth()/(W+70),minecraft.getWindow().getHeight()/(H+70))));}
     private void drawGroup(GlassRenderer r,Catalog.Group group,float gx,float gy,float gw,float dt){
         float height=46;for(var o:group.options())height+=o.kind()==Option.Kind.RANGE?56:46;height=Math.max(selectedModule==null?337:0,height+6);contentBottom=Math.max(contentBottom,gy+height+scroll);r.panel(gx,gy,gw,height,21,0);r.text(group.name(),gx+18,gy+16,12,0xFFF5E9FE);float rowY=gy+46;
-        for(var o:group.options()){float rh=o.kind()==Option.Kind.RANGE?56:46;if(rowY+rh>clipTop&&rowY<clipBottom){float labelWidth=gw-(o.kind()==Option.Kind.CHOICE?151:88);r.text(r.fit(o.title(),labelWidth,11),gx+18,o.kind()==Option.Kind.RANGE?rowY+8:o.hint().isEmpty()?r.centeredTop(o.title(),rowY,rh,11):rowY+11,11,0xFFF0E3F9);if(!o.hint().isEmpty())r.text(r.fit(o.hint(),o.kind()==Option.Kind.RANGE?gw-36:labelWidth,9),gx+18,rowY+29,9,0xE5E3D1F1);if(o.kind()==Option.Kind.TOGGLE){float bx=gx+gw-48,by=rowY+(rh-18)/2;float target=settings.enabled(o.key())?1:0;float value=springs.getOrDefault(o.key(),target);value=settings.enabled("animations")?Motion.approach(value,target,19,dt):target;springs.put(o.key(),value);r.glass(bx,by,30,18,9,value*.9f);r.solid(bx+3+value*11,by+3,12,12,6,0xF2F7EDFF);addClipped(gx+10,rowY,gw-20,rh,()->{settings.toggle(o.key());commit();});}
+        for(var o:group.options()){float rh=o.kind()==Option.Kind.RANGE?56:46;if(rowY+rh>clipTop&&rowY<clipBottom){float labelWidth=gw-(o.kind()==Option.Kind.CHOICE?151:88);r.text(r.fit(o.title(),labelWidth,11),gx+18,o.kind()==Option.Kind.RANGE?rowY+8:o.hint().isEmpty()?r.centeredTop(o.title(),rowY,rh,11):rowY+11,11,0xFFF0E3F9);if(!o.hint().isEmpty())r.text(r.fit(o.hint(),o.kind()==Option.Kind.RANGE?gw-36:labelWidth,9),gx+18,rowY+29,9,0xE5E3D1F1);if(o.kind()==Option.Kind.TOGGLE){optionBinds.add(new OptionBind(o.key(),gx+10,Math.max(rowY,clipTop),gw-20,Math.max(0,Math.min(rowY+rh,clipBottom)-Math.max(rowY,clipTop))));float bx=gx+gw-48,by=rowY+(rh-18)/2;float target=settings.enabled(o.key())?1:0;float value=springs.getOrDefault(o.key(),target);value=settings.enabled("animations")?Motion.approach(value,target,19,dt):target;springs.put(o.key(),value);r.glass(bx,by,30,18,9,value*.9f);r.solid(bx+3+value*11,by+3,12,12,6,0xF2F7EDFF);addClipped(gx+10,rowY,gw-20,rh,()->{settings.toggle(o.key());commit();});}
             else if(o.kind()==Option.Kind.CHOICE){String text=o.choices().get(settings.integer(o.key()));float bx=gx+gw-116;r.glass(bx,rowY+8,100,29,14,hover(bx,rowY+8,100,29)?.6f:0);r.centeredText(r.fit(text,73,10.5f),bx+3,rowY+8,78,29,10.5f,0xFFF1E2FF);r.centeredText("v",bx+80,rowY+8,16,29,9,0xCEDCC6EC);float yy=rowY+42;addClipped(bx,rowY+8,100,34,()->{popup=o;popupX=bx;popupY=Math.min(yy,y+H-o.choices().size()*31-20);});}
             else if(o.kind()==Option.Kind.COLOR){float bx=gx+gw-128;r.solid(bx,rowY+16,18,18,6,0xFF000000|settings.integer(o.key()));button(r,bx+24,rowY+10,88,30,String.format("#%06X",settings.integer(o.key())),()->openColor(o),-1);}
             else{float rx=gx+18,rw=gw-36,ry=rowY+43;double v=settings.value(o.key());float targetT=(float)((v-o.min())/(o.max()-o.min()));String sk="slider:"+o.key();float t=settings.enabled("animations")?Motion.approach(springs.getOrDefault(sk,targetT),targetT,dragging!=null?36:20,frameDt):targetT;springs.put(sk,t);String value=format(o,v);r.text(value,gx+gw-18-r.textWidth(value,9),rowY+8,9,0xFFE2C3F7);r.solid(rx,ry,rw,2,1,0x3DFFFFFF);r.solid(rx,ry,rw*t,2,1,accent());r.solid(rx+rw*t-5,ry-4,10,10,5,accent());DoubleConsumer set=mx->{settings.set(o.key(),o.min()+Math.max(0,Math.min(1,(mx-rx)/rw))*(o.max()-o.min()));message="Применяется в игре";};if(ry+10>clipTop&&ry-12<clipBottom)hits.add(new Hit(rx,Math.max(clipTop,ry-12),rw,Math.min(clipBottom,ry+14)-Math.max(clipTop,ry-12),()->{},set));}
             r.solid(gx+18,rowY+rh-1,gw-36,.7f,.3f,0x14FFFFFF);}rowY+=rh;}
     }
     private void addClipped(float bx,float by,float bw,float bh,Runnable action){float top=Math.max(by,clipTop),bottom=Math.min(by+bh,clipBottom);if(bottom>top)add(bx,top,bw,bottom-top,action);}
-    private void openModule(Modules.Module module){searchFocused=false;if(module.key().equals("mediaHud")||module.key().equals("auctionWatch")){minecraft.setScreen(new FeatureSettingsScreen(this,module.key()));return;}if(module.key().equals("uno")){minecraft.setScreen(new dev.freevisuals.client.uno.UnoScreen(this));return;}if(module.key().equals("online")){minecraft.setScreen(new OnlineSettingsScreen(this));return;}if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
+    private void openModule(Modules.Module module){openModuleContent(module);if(minecraft.screen instanceof VisualScreen screen)screen.bindFeature(module.key());}
+    private void openModuleContent(Modules.Module module){if(module.key().equals("customCursor")){minecraft.setScreen(new CursorSettingsScreen(this));return;}if(EffectPreviewScreen.supports(module.key())){searchFocused=false;popup=null;minecraft.setScreen(new EffectPreviewScreen(this,module));return;}if(module.key().equals("notifications")){minecraft.setScreen(new dev.freevisuals.client.notifications.NotificationScreen(this));return;}searchFocused=false;if(module.key().equals("mediaHud")){minecraft.setScreen(new MediaLibraryScreen(this));return;}if(module.key().equals("auctionWatch")){minecraft.setScreen(new FeatureSettingsScreen(this,module.key()));return;}if(module.key().equals("uno")){minecraft.setScreen(new dev.freevisuals.client.uno.UnoScreen(this));return;}if(module.key().equals("online")){minecraft.setScreen(new OnlineSettingsScreen(this));return;}if(module.key().equals("fakePlayer")){minecraft.setScreen(new FakePlayerScreen(this));return;}if(module.key().equals("discordPresence")){PresenceSettingsScreen.open(this);return;}if(module.key().equals("streamerMode")){StreamerSettingsScreen.open(this);return;}selectedModule=module;moduleScroll=moduleScrollTarget=0;hiding.remove("module");transitions.put("module",0f);popup=null;}
     private void drawModules(GlassRenderer r,float bx,float by,float bw,float dt){
         float yy=by,cw=(bw-14)/2;
         if(search.isBlank()&&page.id().equals("theme")){
@@ -189,7 +193,7 @@ public final class GlassScreen extends Screen {
                 float sx=cx+cw-49,sy=cy+12;
                 if(toggle){float target=active?1:0,value=springs.getOrDefault(root.key(),target);value=settings.enabled("animations")?Motion.approach(value,target,19,dt):target;springs.put(root.key(),value);r.glass(sx,sy,30,18,9,value*.8f);r.solid(sx+3+value*11,sy+3,12,12,6,active?accent():0xFFCDBFD8);}
                 else{r.centeredText("···",sx-3,sy-2,36,24,15,accent());}
-                add(cx,cy,cw,58,()->{if(toggle){settings.toggle(root.key());commit();}else openModule(module);});
+                add(cx,cy,cw,58,()->{if(toggle){settings.toggle(root.key());commit();dev.freevisuals.client.notifications.Notifications.module(root.title(),settings.enabled(root.key()));}else openModule(module);});
                 float top=Math.max(cy,clipTop),bottom=Math.min(cy+58,clipBottom);moduleHits.add(new ModuleHit(cx,top,cw,bottom-top,module));
                 // A visible secondary target also opens the same parameters with LMB.
                 add(cx+cw-81,cy+7,25,28,()->openModule(module));r.line(cx+cw-72,cy+17,cx+cw-67,cy+21,1.2f,0xDDDFCBF0);r.line(cx+cw-67,cy+21,cx+cw-72,cy+25,1.2f,0xDDDFCBF0);
@@ -199,15 +203,16 @@ public final class GlassScreen extends Screen {
         contentBottom=yy+scroll;
     }
     private void drawModulePanel(GlassRenderer r,float dt){
-        hits.clear();layer(r,"module");r.solid(x,y,W,H,29,0x50000000);
+        hits.clear();optionBinds.clear();layer(r,"module");r.solid(x,y,W,H,29,0x50000000);
         var module=selectedModule;var root=module.root();var options=module.options();
         float body=options.isEmpty()?67:options.stream().map(o->o.kind()==Option.Kind.RANGE?56:46).reduce(46,Integer::sum)+8;
-        boolean extra=java.util.List.of("mediaHud","auctionWatch","killEffects","uno").contains(module.key());boolean music=module.key().equals("musicPlayer"),totem=module.key().equals("totemEffect"),sound=module.key().equals("effectSounds")||totem;float ph=Math.min(630,body+147+(sound?142:0)+(music||extra?78:0)),pw=442,bx=x+(W-pw)/2,by=y+(H-ph)/2+(1-progress("module"))*18;
+        boolean extra=java.util.List.of("mediaHud","auctionWatch","killEffects","uno").contains(module.key());boolean music=module.key().equals("musicPlayer"),totem=module.key().equals("totemEffect"),sound=module.key().equals("effectSounds")||totem;float ph=Math.min(630,body+181+(sound?142:0)+(music||extra?78:0)),pw=442,bx=x+(W-pw)/2,by=y+(H-ph)/2+(1-progress("module"))*18;
         rect("module",bx,by,pw,ph);r.panel(bx,by,pw,ph,25,.1f);Icons.draw(r,module.icon(),bx+21,by+23,accent());r.heading(r.fit(root.title(),pw-115,20),bx+49,r.centeredTop(root.title(),by+15,32,20),20,0xFFF7EEFF);
         r.text(r.fit(root.hint(),pw-44,10),bx+22,by+51,10,0xDDDDC9ED);
         button(r,bx+pw-52,by+16,32,29,"×",()->{hide("module");popup=null;},-1);
+        button(r,bx+22,by+76,pw-44,29,"Бинд: "+keyName(settings.featureBinds.getOrDefault(module.key(),-1)),()->minecraft.setScreen(new FeatureBindScreen(this,module.key())),-1);
         float oldTop=clipTop,oldBottom=clipBottom,oldContent=contentBottom;boolean oldClipping=clippingContent;
-        clipTop=by+82;clipBottom=by+ph-63-(sound?139:0)-(music||extra?78:0);clippingContent=true;r.scissor(bx+12,clipTop,pw-24,clipBottom-clipTop);
+        clipTop=by+116;clipBottom=by+ph-63-(sound?139:0)-(music||extra?78:0);clippingContent=true;r.scissor(bx+12,clipTop,pw-24,clipBottom-clipTop);
         if(!options.isEmpty()){
             drawGroup(r,new Catalog.Group("ПАРАМЕТРЫ",options),bx+12,clipTop-moduleScroll,pw-24,dt);
             moduleMaxScroll=Math.max(0,body-(clipBottom-clipTop));moduleScroll=Math.clamp(moduleScroll,0,moduleMaxScroll);moduleScrollTarget=Math.clamp(moduleScrollTarget,0,moduleMaxScroll);
@@ -222,7 +227,8 @@ public final class GlassScreen extends Screen {
             button(r,bx+22,by+ph-148,190,29,"Импорт удара",()->openImport(false),-1);button(r,bx+224,by+ph-148,195,29,"Импорт убийства",()->openImport(true),-1);
             button(r,bx+22,by+ph-108,190,29,"Прослушать удар",()->dev.freevisuals.client.effects.EffectSounds.play(false),-1);button(r,bx+224,by+ph-108,195,29,"Прослушать убийство",()->dev.freevisuals.client.effects.EffectSounds.play(true),-1);
         }
-        if(extra){button(r,bx+22,by+ph-103,pw-44,29,module.key().equals("uno")?"Открыть UNO":module.key().equals("killEffects")?"Папка с роликами для черепа":"Настроить",()->minecraft.setScreen(module.key().equals("uno")?new dev.freevisuals.client.uno.UnoScreen(this):new FeatureSettingsScreen(this,module.key())),-1);}
+        if(extra){button(r,bx+22,by+ph-103,pw-44,29,module.key().equals("uno")?"Открыть UNO":"Настроить",()->minecraft.setScreen(module.key().equals("uno")?new dev.freevisuals.client.uno.UnoScreen(this):new FeatureSettingsScreen(this,module.key())),-1);}
+
         if(music){
             String musicHint=FreeVisualsClient.MUSIC==null?"Системный плеер ещё не готов":FreeVisualsClient.MUSIC.controlStatus();
             r.text(r.fit(musicHint,pw-44,9),bx+22,by+ph-124,9,0xDDDDC9ED);
@@ -231,7 +237,7 @@ public final class GlassScreen extends Screen {
             r.text("На HUD: открой чат и нажми на стрелку",bx+22,by+ph-65,8.5f,0xC9DDC9ED);
         }
         button(r,bx+22,by+ph-47,126,30,"Сбросить",()->{settings.set(root.key(),root.initial());for(var o:options)settings.set(o.key(),o.initial());commit();},-1);
-        if(root.kind()==Option.Kind.TOGGLE)button(r,bx+pw-173,by+ph-47,151,30,settings.enabled(root.key())?"Включено":"Выключено",()->{settings.toggle(root.key());commit();},-1);
+        if(root.kind()==Option.Kind.TOGGLE)button(r,bx+pw-173,by+ph-47,151,30,settings.enabled(root.key())?"Включено":"Выключено",()->{settings.toggle(root.key());commit();dev.freevisuals.client.notifications.Notifications.module(root.title(),settings.enabled(root.key()));},-1);
         else button(r,bx+pw-132,by+ph-47,110,30,"Готово",()->{hide("module");commit();},-1);
         r.opacity(open);
     }
@@ -360,7 +366,7 @@ public final class GlassScreen extends Screen {
         mouseX=mx;mouseY=my;
         if(plainMenu()&&!hover(searchX,searchY,searchW,32))searchFocused=false;
         if(!hiding.isEmpty())return true;
-        if(button==1){if(importOpen||configOpen)return true;if(selectedModule!=null||editingColor!=null||editingMacro!=null||saveModal)return true;for(var hit:moduleHits)if(hit.contains(mouseX,mouseY)){UiSounds.click();openModule(hit.module);return true;}return true;}
+        if(button==1){if(importOpen||configOpen)return true;if(selectedModule!=null){for(var hit:optionBinds)if(hit.contains(mouseX,mouseY)){minecraft.setScreen(new FeatureBindScreen(this,hit.key()));return true;}return true;}if(editingColor!=null||editingMacro!=null||saveModal)return true;for(var hit:moduleHits)if(hit.contains(mouseX,mouseY)){UiSounds.click();openModule(hit.module);return true;}return true;}
         if(popup!=null&&!saveModal&&(mouseX<popupX-3||mouseX>popupX+112||mouseY<popupY||mouseY>popupY+popup.choices().size()*31+10)){hide("popup");return true;}
         for(int i=hits.size()-1;i>=0;i--){Hit hit=hits.get(i);if(hit.contains(mouseX,mouseY)){try{UiSounds.click();if(hit.drag!=null){dragging=hit.drag;dragging.accept(mouseX);}else hit.click.run();}catch(RuntimeException error){message="Действие не выполнено; смотри лог";FreeVisualsClient.LOG.error("UI action failed",error);}return true;}}
         popup=null;return true;

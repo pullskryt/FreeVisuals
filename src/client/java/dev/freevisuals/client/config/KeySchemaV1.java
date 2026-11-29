@@ -74,7 +74,7 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("ο",List.of("selfNameTag")),
         new ConfigKey.Feature("π",List.of("uiSounds")),
         new ConfigKey.Feature("ρ",List.of("headHalo","headHorns","headCrown")),
-        new ConfigKey.Feature("σ",List.of("visualVitals")),
+        new ConfigKey.Feature("σ",List.of("visualVitals","fireReduction")),
         new ConfigKey.Feature("τ",List.of("totemEffect","totemLife","totemSize","totemSound","totemSoundStyle","totemVolume")),
         new ConfigKey.Feature("υ",List.of("fakePlayer")),
         new ConfigKey.Feature("φ",List.of("hitMarker","hitMarkerColor","hitMarkerDuration")),
@@ -93,7 +93,12 @@ final class KeySchemaV1 {
         new ConfigKey.Feature("С",List.of("auctionWatch")),
         new ConfigKey.Feature("Т",List.of("uno")),
         new ConfigKey.Feature("У",List.of("mediaHud","mediaWidth","mediaOpacity")),
-        new ConfigKey.Feature("Ф",List.of("roomTalkMode"))
+        new ConfigKey.Feature("Ф",List.of("roomTalkMode")),
+        new ConfigKey.Feature("Х",List.of("notifications","notificationSounds","notificationVolume","notificationDuration","notificationScale","notificationPosition","notifyModules","notifyRooms","notifyUno","notifyAuction","notifyMedia")),
+        new ConfigKey.Feature("Ц",List.of("notifyPlayer")),
+        new ConfigKey.Feature("Ч",List.of("media2Hud","media3Hud","media4Hud","media5Hud","media6Hud","media7Hud","media8Hud")),
+        new ConfigKey.Feature("Ш",List.of("customCursor","cursorSize","cursorHotspotX","cursorHotspotY")),
+        new ConfigKey.Feature("Щ",List.of("mediaPrimaryHud"))
     );
     private KeySchemaV1(){}
 }

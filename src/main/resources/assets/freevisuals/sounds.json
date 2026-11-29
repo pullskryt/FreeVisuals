@@ -118,5 +118,35 @@
     "sounds": [
       "freevisuals:ui_snap"
     ]
+  },
+  "notify_info": {
+    "sounds": [
+      "freevisuals:notify_info"
+    ]
+  },
+  "notify_success": {
+    "sounds": [
+      "freevisuals:notify_success"
+    ]
+  },
+  "notify_warning": {
+    "sounds": [
+      "freevisuals:notify_warning"
+    ]
+  },
+  "notify_error": {
+    "sounds": [
+      "freevisuals:notify_error"
+    ]
+  },
+  "notify_invite": {
+    "sounds": [
+      "freevisuals:notify_invite"
+    ]
+  },
+  "notify_turn": {
+    "sounds": [
+      "freevisuals:notify_turn"
+    ]
   }
 }

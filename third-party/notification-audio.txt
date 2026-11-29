@@ -1,0 +1,5 @@
+Notification audio uses existing recorded CC0 samples, without synthesized layers.
+notify_info = ui_tap (finger on mouse pad); notify_success = ui_chime (recorded wind chime).
+notify_warning = ui_wood (wood knock); notify_error = ui_snap (finger snap).
+notify_invite = ui_coin (coin dropped on a table); notify_turn = ui_key (physical keyboard).
+Full sources, authors, licenses and original processing: recorded-audio-alpha7.txt and recorded-audio-alpha9.txt.

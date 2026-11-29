@@ -37,7 +37,8 @@ final class FontAtlas {
         texture=glGenTextures();textures.add(texture);glActiveTexture(GL_TEXTURE0);glBindTexture(GL_TEXTURE_2D,texture);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MIN_FILTER,GL_LINEAR);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_S,GL_CLAMP_TO_EDGE);glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_WRAP_T,GL_CLAMP_TO_EDGE);
-        glTexImage2D(GL_TEXTURE_2D,0,GL_R8,SIZE,SIZE,0,GL_RED,GL_UNSIGNED_BYTE,(ByteBuffer)null);
+        glPixelStorei(GL_UNPACK_ALIGNMENT,1);glPixelStorei(GL_UNPACK_ROW_LENGTH,0);glPixelStorei(GL_UNPACK_SKIP_ROWS,0);glPixelStorei(GL_UNPACK_SKIP_PIXELS,0);
+        glTexImage2D(GL_TEXTURE_2D,0,GL_R8,SIZE,SIZE,0,GL_RED,GL_UNSIGNED_BYTE,BufferUtils.createByteBuffer(SIZE*SIZE));
     }
     float advance(int codepoint){return advances.computeIfAbsent(codepoint,c->font.createGlyphVector(context,new String(Character.toChars(c))).getGlyphMetrics(0).getAdvanceX());}
     java.awt.Rectangle inkBounds(String text){return font.createGlyphVector(context,text).getPixelBounds(context,0,0);}
