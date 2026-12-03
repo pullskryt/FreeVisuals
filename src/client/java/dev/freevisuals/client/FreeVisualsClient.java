@@ -60,7 +60,7 @@ public final class FreeVisualsClient implements ClientModInitializer {
             public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager manager){dev.freevisuals.client.render.ItemIcons.invalidate();}
         });
         ClientLifecycleEvents.CLIENT_STARTED.register(FreeVisualsClient::onClientStarted);
-        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{dev.freevisuals.client.input.CustomCursor.close();Freecam.stop();dev.freevisuals.client.media.LocalMedia.close();Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(ROOMS!=null)ROOMS.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
+        ClientLifecycleEvents.CLIENT_STOPPING.register(c->{dev.freevisuals.client.input.CustomCursor.close();dev.freevisuals.client.cosmetic.Pets.close();Freecam.stop();dev.freevisuals.client.media.LocalMedia.close();Freelook.stop(c);if(MUSIC!=null)MUSIC.close();if(ONLINE!=null)ONLINE.close();if(ROOMS!=null)ROOMS.close();if(PRESENCE!=null)PRESENCE.close();if(previousDamageTilt!=null){c.options.damageTiltStrength().set(previousDamageTilt);previousDamageTilt=null;}safeSave();});
         AttackEntityCallback.EVENT.register((player,world,hand,entity,hit)->{
             if(world.isClientSide()&&player==Minecraft.getInstance().player)dev.freevisuals.client.effects.CombatEffects.attack(entity);
             return InteractionResult.PASS;

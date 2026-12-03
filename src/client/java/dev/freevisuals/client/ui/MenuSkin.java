@@ -35,7 +35,7 @@ public final class MenuSkin {
             if(screen instanceof FreeTitleScreen){r.backdrop(time);}else{r.solid(0,0,g.guiWidth(),g.guiHeight(),0,0x550C1118);}r.capture(16);
             if(screen instanceof FreeTitleScreen){LaunchAnimation.title();title(r,w,h,LaunchAnimation.dockTime(),openness(),Minecraft.getInstance().getUser().getName());}
             else{
-                r.opacity(openness());r.glass(8,5,w-16,23,10,0);WingLogo.draw(r,22,16,24,1,0,accent());r.text("FREEVISUALS",39,11,7,0xFFE7DCF4);r.text(dev.freevisuals.client.Edition.LEGIT?"LEGIT":"BETA",w-41,11,7,accent());
+                r.opacity(openness());r.glass(8,5,w-16,23,10,0);WingLogo.draw(r,22,16,24,1,0,accent());r.text("FREEVISUALS",39,11,7,0xFFE7DCF4);r.text(dev.freevisuals.client.Edition.LEGIT?"LEGIT":"STANDARD",w-41,11,7,accent());
                 if(screen instanceof net.minecraft.client.gui.screens.ConnectScreen||screen instanceof net.minecraft.client.gui.screens.ProgressScreen)WingLogo.draw(r,w/2,h*.57f,85,1,(float)Math.sin(time*3)*.2f,accent());
                 for(var child:screen.children())if(child instanceof AbstractSelectionList<?> list)r.glass(list.getX()+5,list.getY(),list.getWidth()-10,list.getHeight(),11,0);
                 if(Minecraft.getInstance().level==null)r.text("Свобода в деталях.",12,h-11,6,0xFFAFA3C0);
@@ -46,7 +46,7 @@ public final class MenuSkin {
         float dock=FreeVisualsClient.CONFIG.enabled("menuIntro")?LaunchAnimation.ease(seconds/1.15f):1;
         float logoY=h*.47f+(h*.245f-h*.47f)*dock,size=150+(69-150)*dock;
         r.opacity(alpha);WingLogo.draw(r,w/2,logoY,size,1,(float)Math.sin(dock*Math.PI)*.85f,accent());
-        r.opacity(alpha*dock);r.centeredText("FreeVisuals",0,h*.31f,w,33,26,0xFFF5EDFF);r.centeredText((dev.freevisuals.client.Edition.LEGIT?"LEGIT":"BETA")+"  /  MINECRAFT 1.21.11",0,h*.31f+33,w,14,7,0xFFBCA8D6);
+        r.opacity(alpha*dock);r.centeredText("FreeVisuals",0,h*.31f,w,33,26,0xFFF5EDFF);r.centeredText((dev.freevisuals.client.Edition.LEGIT?"LEGIT":"STANDARD")+"  /  MINECRAFT 1.21.11",0,h*.31f+33,w,14,7,0xFFBCA8D6);
         r.glass(w/2-166,h*.5f-12,332,104,18,0);r.centeredText("Свобода в деталях.",0,h*.5f+106,w,15,8,0xFFB7A6CD);r.text("FABRIC  /  FREEVISUALS",13,h-15,6,0xFFB5A5C8);
         r.text(user,w-13-r.textWidth(user,7),h-16,7,0xFFE7DBF6);
     }

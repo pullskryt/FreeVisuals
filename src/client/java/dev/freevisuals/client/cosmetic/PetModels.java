@@ -5,8 +5,11 @@ import org.joml.Vector3f;
 
 /** Original rounded cube companions. Front faces -Z; no vanilla head textures or models. */
 public final class PetModels {
-    public record Model(NativeMesh.Builder body,NativeMesh.Builder face){}
+    public record Model(NativeMesh.Builder body,NativeMesh.Builder face,NativeMesh.Builder ears,NativeMesh.Builder tail){
+        public Model(NativeMesh.Builder body,NativeMesh.Builder face){this(body,face,new NativeMesh.Builder(),new NativeMesh.Builder());}
+    }
     public static Model make(int type,int color,int accent,int expression){
+        if(type>=3&&type<=5)return animal(type,color,accent,expression);
         var body=new NativeMesh.Builder();var face=new NativeMesh.Builder();
         if(type==2){
             int ivory=CosmeticModels.mix(0xFAF5FF,color,.12f);
@@ -44,6 +47,77 @@ public final class PetModels {
         }
         return new Model(body,face);
     }
+    /** New IDs are appended, preserving the existing cat/robot/ghost presets. */
+    private static Model animal(int type,int color,int accent,int expression){
+        var body=new NativeMesh.Builder();var face=new NativeMesh.Builder();var ears=new NativeMesh.Builder();var tail=new NativeMesh.Builder();
+        int cream=CosmeticModels.mix(color,0xFFF0D7,.72f),pink=CosmeticModels.mix(accent,0xF5A5BE,.7f),dark=0x302536;
+        if(type==3){
+            rounded(body,new Vector3f(0,-.045f,.035f),new Vector3f(.18f,.18f,.17f),.085f,color);
+            rounded(body,new Vector3f(0,.085f,-.045f),new Vector3f(.205f,.18f,.18f),.08f,color);
+            for(int side:new int[]{-1,1}){
+                float height=side<0?.225f:.185f,center=side<0?.425f:.385f;
+                rounded(ears,new Vector3f(side*.115f,center,-.015f),new Vector3f(.057f,height,.05f),.045f,color);
+                rounded(ears,new Vector3f(side*.115f,center,-.064f),new Vector3f(.026f,height-.045f,.009f),.008f,pink);
+                rounded(body,new Vector3f(side*.132f,-.218f,-.085f),new Vector3f(.078f,.032f,.09f),.027f,cream);
+                rounded(face,new Vector3f(side*.124f,-.001f,-.221f),new Vector3f(.032f,.015f,.009f),.008f,pink);
+                eye(face,side*.078f,.081f,-.227f,expression,accent);
+                rounded(face,new Vector3f(side*.016f,-.071f,-.241f),new Vector3f(.013f,.024f,.008f),.005f,0xFFFDF6);
+            }
+            rounded(face,new Vector3f(0,.007f,-.237f),new Vector3f(.023f,.015f,.014f),.009f,pink);
+            rounded(face,new Vector3f(0,-.035f,-.232f),new Vector3f(.026f,.008f,.009f),.006f,dark);
+            CosmeticModels.ellipsoid(tail,new Vector3f(0,-.08f,.245f),new Vector3f(.083f),cream,10,14);
+        }else if(type==4){
+            int quill=CosmeticModels.mix(color,0x3F304D,.55f);
+            rounded(body,new Vector3f(0,-.023f,.035f),new Vector3f(.225f,.185f,.225f),.12f,quill);
+            rounded(body,new Vector3f(0,-.027f,-.15f),new Vector3f(.174f,.145f,.12f),.095f,cream);
+            for(int row=0;row<6;row++){
+                float latitude=-.23f+row*.29f;int count=18-row;
+                for(int i=0;i<count;i++){
+                    float angle=(float)(i*Math.PI*2/count+row*.27);var normal=new Vector3f((float)Math.cos(angle)*(float)Math.cos(latitude),(float)Math.sin(latitude),(float)Math.sin(angle)*(float)Math.cos(latitude));
+                    if(normal.z<-.4f)continue;
+                    var base=new Vector3f(normal.x*.225f,normal.y*.18f-.023f,normal.z*.235f+.035f);
+                    spike(body,base,normal,.095f+(i%3)*.01f,.041f,i%4==0?CosmeticModels.mix(quill,accent,.4f):quill);
+                }
+            }
+            for(int side:new int[]{-1,1}){
+                rounded(body,new Vector3f(side*.143f,-.218f,-.035f),new Vector3f(.052f,.03f,.075f),.024f,cream);
+                rounded(body,new Vector3f(side*.146f,.107f,-.11f),new Vector3f(.044f,.05f,.035f),.03f,cream);
+                eye(face,side*.077f,.018f,-.269f,expression,accent);
+                rounded(face,new Vector3f(side*.115f,-.057f,-.255f),new Vector3f(.022f,.012f,.008f),.007f,pink);
+            }
+            rounded(body,new Vector3f(0,-.063f,-.269f),new Vector3f(.071f,.043f,.05f),.035f,cream);
+            rounded(face,new Vector3f(0,-.047f,-.321f),new Vector3f(.031f,.022f,.017f),.013f,dark);
+        }else{
+            int patch=CosmeticModels.mix(color,0x62402F,.6f);
+            rounded(body,new Vector3f(0,-.035f,.055f),new Vector3f(.19f,.18f,.21f),.075f,color);
+            rounded(body,new Vector3f(0,.084f,-.065f),new Vector3f(.214f,.18f,.18f),.075f,color);
+            for(int side:new int[]{-1,1}){
+                rounded(ears,new Vector3f(side*.221f,.035f,-.022f),new Vector3f(.065f,.165f,.071f),.055f,patch);
+                rounded(body,new Vector3f(side*.13f,-.218f,-.079f),new Vector3f(.07f,.032f,.085f),.026f,cream);
+                rounded(face,new Vector3f(side*.083f,.076f,-.242f),new Vector3f(.05f,.058f,.012f),.011f,side<0?patch:color);
+                eye(face,side*.083f,.076f,-.258f,expression,accent);
+            }
+            rounded(body,new Vector3f(0,-.035f,-.25f),new Vector3f(.115f,.07f,.077f),.05f,cream);
+            rounded(face,new Vector3f(0,-.007f,-.329f),new Vector3f(.043f,.026f,.018f),.014f,dark);
+            rounded(face,new Vector3f(0,-.09f,-.318f),new Vector3f(.022f,.028f,.01f),.009f,pink);
+            rounded(body,new Vector3f(0,-.101f,-.05f),new Vector3f(.193f,.02f,.193f),.018f,accent);
+            CosmeticModels.ellipsoid(face,new Vector3f(0,-.125f,-.245f),new Vector3f(.025f,.03f,.008f),0xF7D58C,8,12);
+            for(int i=0;i<5;i++)CosmeticModels.ellipsoid(tail,new Vector3f(0,-.015f+i*.042f,.23f+i*.027f),new Vector3f(.037f-i*.003f),i==4?cream:patch,8,10);
+        }
+        return new Model(body,face,ears,tail);
+    }
+    private static void eye(NativeMesh.Builder face,float x,float y,float z,int expression,int accent){
+        if(expression==1){rounded(face,new Vector3f(x,y,z),new Vector3f(.026f,.006f,.009f),.004f,0x302536);return;}
+        rounded(face,new Vector3f(x,y,z),new Vector3f(.026f,.034f,.009f),.008f,0x201A28);
+        rounded(face,new Vector3f(x,y-.01f,z-.009f),new Vector3f(.017f,.012f,.004f),.003f,CosmeticModels.mix(accent,0x201A28,.45f));
+        rounded(face,new Vector3f(x-.007f,y+.013f,z-.013f),new Vector3f(.008f,.01f,.003f),.002f,0xFFFDF6);
+    }
+    private static void spike(NativeMesh.Builder mesh,Vector3f base,Vector3f direction,float length,float width,int color){
+        var tangent=new Vector3f(direction).cross(new Vector3f(0,0,1));if(tangent.lengthSquared()<.001f)tangent.set(1,0,0);tangent.normalize();var across=new Vector3f(direction).cross(tangent).normalize();var tip=new Vector3f(base).fma(length,direction);
+        for(int i=0;i<5;i++){float a=(float)(i*Math.PI*2/5),b=(float)((i+1)*Math.PI*2/5);var p=new Vector3f(base).fma((float)Math.cos(a)*width,tangent).fma((float)Math.sin(a)*width,across);var q=new Vector3f(base).fma((float)Math.cos(b)*width,tangent).fma((float)Math.sin(b)*width,across);triangle(mesh,p,q,tip,CosmeticModels.mix(color,0xFFFFFF,i*.035f));}
+    }
+    public static float collisionHeight(int type){return type==3?.94f:.67f;}
+    public static float collisionRadius(int type){return type>=3?.34f:.21f;}
     private static void robotFace(NativeMesh.Builder b,int expression,int color){
         if(expression==1){
             dot(b,-.115f,.039f,color);dot(b,-.115f,-.013f,color);

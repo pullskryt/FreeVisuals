@@ -19,7 +19,7 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Build and verify
-        run: bash gradlew build betaFourSmoke betaThreeSmoke betaSmoke alphaSeventeenSmoke configKeySmoke startupSmoke roomChatSmoke voiceGainSmoke --console=plain
+        run: bash gradlew clean build editionSmoke petExpansionSmoke betaFourSmoke betaThreeSmoke betaSmoke alphaSeventeenSmoke configKeySmoke startupSmoke roomChatSmoke voiceGainSmoke --console=plain
       - name: Prepare release
         id: version
         run: |
@@ -29,7 +29,7 @@ jobs:
       - name: Build and package Legit edition
         run: |
           python3 scripts/prepare_legit.py
-          bash gradlew -p build/legit-project build legitSmoke startupSmoke --console=plain
+          bash gradlew -p build/legit-project clean build editionSmoke legitSmoke petExpansionSmoke startupSmoke --console=plain
           python3 scripts/package_legit.py --previous-bundle "$RUNNER_TEMP/companions.zip" --output build/release
       - name: Publish prerelease
         env:

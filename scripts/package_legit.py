@@ -1,10 +1,12 @@
 """Package the separately compiled Legit edition with Fabric API only."""
 import argparse,hashlib,io,json,shutil,zipfile
 from pathlib import Path
+from verify_edition import verify,verify_bundle
 root=Path(__file__).resolve().parents[1]
 p=argparse.ArgumentParser();p.add_argument('--previous-bundle',type=Path,required=True);p.add_argument('--output',type=Path,required=True);a=p.parse_args()
 src=root/'build/legit-project';out=a.output.resolve();out.mkdir(parents=True,exist_ok=True)
 version='0.7.0-beta-pre.4-legit';jar=src/f'build/libs/freevisuals-{version}.jar'
+verify(jar,True)
 with zipfile.ZipFile(jar) as z:
  assert json.loads(z.read('fabric.mod.json'))['name']=='FreeVisuals Legit'
  assert json.loads(z.read('fabric.mod.json'))['version']==version
@@ -22,6 +24,7 @@ with zipfile.ZipFile(a.previous_bundle) as old,zipfile.ZipFile(bundle,'w',zipfil
  z.writestr('mods/fabric-api-0.141.6+1.21.11.jar',old.read('mods/fabric-api-0.141.6+1.21.11.jar'))
  z.write(jar,'mods/'+jar.name)
  z.writestr('README.txt',(root/'docs/legit.md').read_text())
+verify_bundle(bundle,True)
 source=out/f'FreeVisuals-{version}-source.zip'
 with zipfile.ZipFile(source,'w',zipfile.ZIP_DEFLATED) as z:
  for f in src.rglob('*'):

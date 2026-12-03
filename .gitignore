@@ -5,3 +5,6 @@ run/
 *.iml
 local.properties
 logs/
+
+__pycache__/
+*.py[cod]

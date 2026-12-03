@@ -2,8 +2,8 @@
   "schemaVersion": 1,
   "id": "freevisuals",
   "version": "${version}",
-  "name": "FreeVisuals",
-  "description": "FreeVisuals Alpha: Liquid Glass menus, cosmetic physics, system media lyrics and local companions for Fabric 1.21.11.",
+  "name": "FreeVisuals Standard",
+  "description": "FreeVisuals Standard: Liquid Glass menus, cosmetic physics, system media lyrics and local companions for Fabric 1.21.11.",
   "authors": [
     "FreeVisuals"
   ],

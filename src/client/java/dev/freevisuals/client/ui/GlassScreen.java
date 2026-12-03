@@ -100,7 +100,7 @@ public final class GlassScreen extends Screen {
         float ease=1-(float)Math.pow(1-open,3);x=(minecraft.getWindow().getWidth()/scale-W)/2;y=(minecraft.getWindow().getHeight()/scale-H)/2+(1-ease)*130;
         hits.clear();moduleHits.clear();optionBinds.clear();r.begin(scale);r.capture((float)settings.value("glassBlur"));r.opacity(open);GlassShards.prune();GlassShards.begin("menu",closing);r.window(x,y,W,H,29);
         r.solid(x,y+64,W,1,.5f,0x24FFFFFF);r.solid(x+SIDE,y+65,1,H-65,.5f,0x18FFFFFF);
-        Icons.wings(r,x+26,y+24,27,accent());r.heading("FreeVisuals",x+63,r.centeredTop("FreeVisuals",y,64,20),20,0xFFF6EFFF);r.text(dev.freevisuals.client.Edition.LEGIT?"LEGIT":"0.7 BETA",x+63+r.headingWidth("FreeVisuals",20)+12,r.centeredTop("0.7 ALPHA",y,64,9),9,0xC9EADCF5);r.text("MINECRAFT 1.21.11 / FABRIC",x+340,y+25,8,0xCFE4D4F1);
+        Icons.wings(r,x+26,y+24,27,accent());r.heading("FreeVisuals",x+63,r.centeredTop("FreeVisuals",y,64,20),20,0xFFF6EFFF);r.text(dev.freevisuals.client.Edition.LEGIT?"LEGIT":"STANDARD",x+63+r.headingWidth("FreeVisuals",20)+12,r.centeredTop("0.7 ALPHA",y,64,9),9,0xC9EADCF5);r.text("MINECRAFT 1.21.11 / FABRIC",x+340,y+25,8,0xCFE4D4F1);
         button(r,x+W-375,y+17,122,31,"События · "+dev.freevisuals.client.notifications.Notifications.FEED.unread(),()->minecraft.setScreen(new dev.freevisuals.client.notifications.NotificationScreen(this)),-1);
         button(r,x+W-242,y+17,127,31,settings.profile,()->changePage(Catalog.PAGES.get(5)),5);
         button(r,x+W-104,y+17,84,31,keyName(settings.menuKey),this::onClose,7);

@@ -20,6 +20,10 @@ loom {
                 vmArgs '-Dfreevisuals.test.ui=true', "-Dfreevisuals.test.ui.dir=${file('../ui-beta4').absolutePath}"
                 programArgs '--width', '1280', '--height', '800'
             }
+            if (project.hasProperty('petVisualSmoke')) {
+                vmArgs '-Dfreevisuals.test.ui=true', '-Dfreevisuals.test.pets=true', "-Dfreevisuals.test.ui.dir=${file('../ui-pets').absolutePath}"
+                programArgs '--width', '1280', '--height', '800'
+            }
             if (project.hasProperty('nativeSmoke')) {
                 vmArgs '-Dfreevisuals.test.open=true',
                     "-Dfreevisuals.test.capture=${file('../../work/freevisuals-native.png').absolutePath}",
@@ -376,4 +380,22 @@ tasks.register('legitSmoke', JavaExec) {
  dependsOn smokeClasses
  classpath = sourceSets.smoke.runtimeClasspath
  mainClass = 'dev.freevisuals.client.config.LegitSmoke'
+}
+
+tasks.register('petExpansionSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.cosmetic.PetExpansionSmoke'
+}
+tasks.register('petExpansionPreview', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.cosmetic.PetExpansionPreview'
+ args file('../../outputs/FreeVisuals-new-pets.png').absolutePath
+}
+
+tasks.register('editionSmoke', JavaExec) {
+ dependsOn smokeClasses
+ classpath = sourceSets.smoke.runtimeClasspath
+ mainClass = 'dev.freevisuals.client.config.EditionSmoke'
 }
